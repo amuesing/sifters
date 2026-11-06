@@ -2,7 +2,7 @@
 
 > This file is the canonical reference for continuing work across machines and sessions.
 > **Always update this file at the end of a working session.**
-> Last updated: 2026-10-20
+> Last updated: 2026-11-05
 
 ---
 
@@ -89,7 +89,103 @@ nothing lost, `eight_five` inside the series, and the file layout cleaned up.
 
 ---
 
-## CURRENT — `dois_47`: one starting point (2026-10-20)
+## CURRENT — `dois_48`: ready to work on, the same music (2026-10-27)
+
+The author asked for every file to be reviewed for production, then for the repo to be
+made ready to work on and the wavetables and presets checked in Ableton. `dois_48` is
+`dois_47` with the review's fixes; `dois_47` moved, unedited, into `archive/`.
+
+**Fixed:**
+- **`--install-serum` deleted the author's files.** Replacing the version's Serum folders
+  (the author's rule, 2026-10-19: versions never mix) used `os.remove`, so a preset saved
+  by hand in `Presets/User/sifters/dois_47` was gone for good (tested: "dois_47 A (my
+  tweak)"). Now `wavetable.install_files`: everything is copied into a staging folder beside
+  the target first; a file the render does not make, or one of ours changed since (saved
+  over in Serum), goes to `~/.Trash` under a free name (`wavetable.TRASH`; tests point it at
+  a temporary folder), never deleted; then the new files move in.
+- **Augmentation crashed** ("accent 'mod8' has 160 steps, voice has 320"):
+  `sieve.voice_rhythm` applied the operation to sources tiled across the span, which the
+  stretch made `factor` times too long. A derived voice now repeats the layer
+  `build_binary` made; identical for every other relationship. Retrograde, union and
+  augmentation had no end-to-end test; each now renders as a fifth voice (residues pinned
+  in the test, since the search takes ~18 s each).
+- **The provenance stamp missed `serum_init.json`**, which shapes every preset: it is now
+  hashed with the `.py` files (tested).
+- **Refusals print as messages**: `ValueError`/`KeyError` from `main()` exit with the
+  message alone, no traceback; names without dashes (`compose.py install-serum`, which
+  rendered and installed nothing) are refused. Both checked in `__main__`, not `main()`,
+  because the tests call `main()` from scripts with arguments of their own.
+- **Test speed**: the copies the tests make now leave out `.venv` (copying the 247 MB
+  environment into each made the suite take 128 s instead of ~33 s). One unused import
+  removed (`pyflakes` clean). 117 tests.
+
+**Proven unchanged:** `dois_48.mid` equals `dois_47.mid` in every note and meta message
+(the stamp text aside), the 8 tables byte for byte, and the 4 presets value for value apart
+from the version name.
+
+**Checked in Serum 2.1.5** (pedalboard, `component: processor`, a scratch script modelled
+on `archive/dois_44_studies/serum_render.py`): the installed tables equal the rendered ones;
+every installed preset loads, keeps its tables and FM warp when read back from Serum's own
+state, differs from the init patch and from the same preset pointing at a missing table
+(controls), and plays sample-identically to the installed `dois_47` preset. Velocity 1 ->
+127 is ~6 dB louder over the first 60 ms and brighter (A 6.7 -> 11.1 kHz centroid, B 3.1 ->
+11.0, C 6.6 -> 11.1, D 3.8 -> 11.0); all 8 velocities sound in every voice. Mix peaks -7.4
+dBFS, RMS -32.4 dBFS, as before.
+
+**The Live Set, part of every render (2026-11-05, the author's choice).** A 14th file,
+`live/dois_48.als` (`live.py`): a track per voice named for it, its clip at bar 1, Serum 2 on
+its preset, `TEMPO_BPM`, the shared meter (40/16), the loop on one statement, faders at
+`LIVE_TRACK_GAIN_DB` (+6 dB; the mix peaks -2.0 dBFS at 48 kHz). `--install-serum` copies it
+into `LIVE_PROJECT` (the dois Project), never over a set of that name already there ("kept
+your ..."). A first version was hand-built on 2026-10-28 by a scratch script, lost with the
+scratch folder; it was never opened and is in the Trash as "dois_48 (hand-built
+2026-10-28).als".
+- **Template**: `live_template.als` is that set (built from the author's `100926dois.als`,
+  Live 12.4.6, four Serum MIDI tracks, the GrainDelay removed, clips moved to the
+  arrangement) with each clip cut to one prototype note. Only values change. More voices
+  copy a track; fewer drop them.
+- **Serum's state, written without Serum**: a host stores a VST3 as hex `ProcessorState`/
+  `ControllerState`; for Serum 2 each is an Xfer container (`serum.xfer_container`, shared
+  with the presets). Processor = the preset's patch (as `serum.presets_for` makes it,
+  without the six preset-file keys) plus `component: processor`; controller =
+  `serum_controller.json` (Serum's own controller state, identical for every voice but the
+  name) with `presetName`, which Serum shows. The plugin's 128 parameter slots are
+  `ParameterId -1`, unmapped, so they cannot override the state.
+- **Live's numbers**: tempo and meter are each a Manual value AND the main track's one
+  envelope event; the meter code is (numerator - 1) + 99 * log2(denominator) (4/4 = 201,
+  40/16 = 435); Live shows denominators 1-16 and numerators to 99, else `TIME_SIGNATURE`.
+  Note times are beats at full double precision (D's triplets). A copied track needs new
+  ids for every `AutomationTarget`, `ModulationTarget`, `Pointee`, `*ModulationTarget` and
+  `ControllerTargets.N` (one numbering, below `NextPointeeId`), a new track id and device id;
+  the rest of the ids are local.
+- **Checked**: `check.check_live_set` reads it back with its own readers: every note equals
+  the MIDI file's, every Serum patch value the preset file's, names, tempo, meter, loop,
+  faders, ids. Tests switch `LIVE_PROJECT` off in every project copy, so no test reaches the
+  author's folder; they also catch a changed note and a swapped state, and a fifth voice gets
+  a fifth track. 128 tests, ~40 s. Through Serum (pedalboard): each track's stored state plays
+  sample-identically to its installed preset. In **Live 12.4.15** (it auto-updated from 12.4.7;
+  its log is now `~/Library/Preferences/Ableton/Live 12.4.15/Log.txt`): a five-voice test set
+  and the installed `dois_48.als` both opened cleanly, the log reading "Loading document",
+  "VST3: Restored: Serum 2" once per track, "Loaded document was created by Ableton Live
+  12.4.6", and no warnings or errors. Opening a second set makes Live ask whether to save the
+  first (a set from an older Live counts as changed): the author has to answer.
+
+**Environment:** the project's `.venv` did not survive the move to ~/Developer; `dois_48`
+has its own (`.venv/`, ignored by git). Claude Code keeps memory per opened folder:
+sessions at ~/Developer/sifters started with none until the memory was copied in from the
+~/Developer and old ~/Documents/Development records on 2026-10-27. The transcript of every
+session from 2026-08-28 to 2026-10-23 (81 MB), which Claude Code deletes 30 days after last
+use, is backed up with the old memory in `~/Developer/sifters-history` (2026-11-05).
+
+**Left from the review, not done:** CI on GitHub (the repo has a remote), narrowing
+`.gitignore`'s `.*` (it hides `.github/` and the archived versions' own `.gitignore`s),
+splitting this file into a short current state and a history, pinning music21's own
+dependencies, keeping regenerable wavetables out of git, and gathering the pre-engine pieces
+(`amen`, `psappha`, `sixty`, `third`, `starbird`) and the two `archive/` folders into one.
+
+---
+
+## `dois_47`: one starting point (2026-10-20)
 
 The author asked for the project to be simpler to work on, in Ableton, then for "a
 starting off point for a composition", as efficient and focused as possible, with a
