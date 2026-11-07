@@ -1,0 +1,878 @@
+"""Reading the rendered files back, and proving they are what was intended.
+
+Wherever it can, a check recomputes what it tests another way than the writer did (the
+velocity table from rarities, the lattice's diagonal by a search of its own, the
+wavetables and presets with readers of their own), so a fault in the writer cannot vouch
+for itself.
+"""
+import gzip
+import hashlib
+import json
+import os
+import re
+import statistics
+import struct
+from compression import zstd
+from fractions import Fraction
+import xml.etree.ElementTree as ET
+
+import mido
+import numpy as np
+
+import config
+from accents import duplicate_passes
+from sieve import (evaluate, minimal_period, shift_amount, sources_for, sources_of, tile_to,
+                   RELATIONSHIPS)
+from midi import read_track, rhythm_from_file, track_meta, gate_ticks, output_dir
+
+
+def set_path(prefix):
+    """The MIDI file, `<prefix>.mid`: one track per voice."""
+    return os.path.join(output_dir(), f"{prefix}.mid")
+
+
+def track_of(prefix, name):
+    """Where a voice's track is in its set's file, found by the track's name."""
+    return [nm for nm, _, _, _ in track_meta(set_path(prefix))].index(name)
+
+
+def voice_notes(prefix, name):
+    """A voice's notes, read from its own track."""
+    return read_track(set_path(prefix), track_index=track_of(prefix, name))[0]
+
+
+def check_derivations(base_binaries):
+    """Every voice really is what config says it is derived from."""
+    problems = []
+    for cfg in config.INSTRUMENT_CONFIGS:
+        name = cfg['name']
+        got = base_binaries[name]
+        if 'sieve' in cfg:
+            if not np.array_equal(got, evaluate(cfg['sieve'], len(got))):
+                problems.append(f"{name}: does not match its own sieve expression")
+            continue
+
+        derives_from = sources_of(cfg)
+        sources = sources_for(cfg, base_binaries)
+        want = RELATIONSHIPS[cfg['relationship']](sources, cfg)
+        want = want[:minimal_period(want)]
+        rel = cfg['relationship']
+        if not np.array_equal(got, want):
+            problems.append(f"{name}: is not the {rel} of {derives_from}")
+            continue
+
+        # The structural promises each relationship makes, stated outright.
+        if rel == 'complement':
+            src = tile_to(sources[0], len(got)) if len(sources[0]) != len(got) else sources[0]
+            if (got & src).any():
+                problems.append(f"{name}: overlaps {derives_from[0]}, so it is not a complement")
+            if not (got | src).all():
+                problems.append(f"{name}: with {derives_from[0]} leaves gaps; a complement "
+                                f"pair must cover every step")
+        elif rel == 'shift':
+            amount = shift_amount(cfg, config.INSTRUMENT_CONFIGS)
+            if amount % len(got) == 0:
+                problems.append(f"{name}: shift of {amount} is a whole number "
+                                f"of periods — it is a copy, not a canon")
+        elif rel == 'intersection':
+            if not got.any():
+                problems.append(f"{name}: the intersection is empty — the voice is silent")
+    return problems
+
+
+def check_parity(check, periods, parity, voices, note_layers):
+    """Every voice ends together, at the FIRST convergence, and the accents earn it.
+
+    The span accent is what makes the restatements parity forces sound different, so it
+    must span exactly those restatements: more and the piece overruns its own parity,
+    repeating something; fewer and a restatement goes uninflected.
+    """
+    spans = set(periods.values())
+    check(len(spans) == 1,
+          f"voices do not share a period: {periods}. The ensemble would then be their "
+          f"LCM and the shorter voices would repeat inside it.")
+    check(spans == {parity},
+          f"the voices end at {sorted(spans)} but the first convergence of their raw "
+          f"rhythms is {parity}. The accents have stretched the piece past its own "
+          f"parity, so something inside it repeats — an accent whose modulus does not "
+          f"divide the note layer will do this.")
+    for voice in voices:
+        layer = note_layers[voice.name]
+        needed = parity // (layer * voice.step_ticks)
+        rendered = len(voice.velocities) // layer
+        check(rendered == needed,
+              f"{voice.name}: parity needs {needed} restatements of its {layer}-step "
+              f"layer, but the accents span {rendered} — the span accent must justify "
+              f"exactly the repeats parity requires, no more and no fewer")
+    if spans == {parity}:
+        print(f"  parity: every voice is {parity} ticks — the first convergence; "
+              + ", ".join(f"{v.name} justifies {len(v.velocities) // note_layers[v.name]}"
+                          f" restatement(s)" for v in voices))
+
+
+def check_weather_is_shared(check, voices, weather):
+    """Every voice carries the same weather and differs only in its span accent."""
+    sets = {voice.name: set(voice.accents) for voice in voices}
+    common = set.intersection(*sets.values())
+    for name, own in sets.items():
+        check(set(weather) <= own, f"{name}: missing shared weather {set(weather) - own}")
+        extra = own - set(weather)
+        check(len(extra) == 1,
+              f"{name}: carries {len(extra)} accents outside the weather ({extra}); "
+              f"only the span accent may differ")
+    spans = ', '.join(sorted(n + '=' + next(iter(s - set(weather))) for n, s in sets.items()))
+    print(f"  one weather: {sorted(common)} shared by all; span accent differs by grid ({spans})")
+
+
+def check_weather_in_the_files(check, voices, prefix):
+    """Principle III from the bytes: voices on one grid read the same weather at the same
+    step, so wherever two strike together they must carry the SAME velocity."""
+    by_grid = {}
+    for voice in voices:
+        by_grid.setdefault(voice.step_ticks, []).append(voice.name)
+    for unit, group in sorted(by_grid.items()):
+        at = {n: {o // unit: v for o, _, _, v in voice_notes(prefix, n)}
+              for n in group}
+        for i, one in enumerate(group):
+            for other in group[i + 1:]:
+                shared = sorted(set(at[one]) & set(at[other]))
+                if not shared:
+                    continue
+                clash = [t for t in shared if at[one][t] != at[other][t]]
+                check(not clash,
+                      f"{one} and {other} share the {unit}-tick grid but differ in velocity "
+                      f"at {len(clash)} of {len(shared)} shared attacks — they are not under "
+                      f"one weather")
+                if not clash:
+                    print(f"  one weather holds: {one} and {other} agree at all "
+                          f"{len(shared)} attacks they share on the {unit}-tick grid")
+
+
+def check_no_absolute_repetition(check, voices, note_layers):
+    """No two passes of a voice's note layer may be identical (Principle IV)."""
+    for voice in voices:
+        layer = note_layers[voice.name]
+        dupes = duplicate_passes(voice.velocities, layer)
+        check(not dupes,
+              f"{voice.name}: passes {dupes} of the note layer are identical — the accent "
+              f"field failed to inflect them, so the repetition parity requires is bare")
+        if not dupes:
+            print(f"  {voice.name}: {len(voice.velocities) // layer} passes of its note "
+                  f"layer, all distinct")
+
+
+def check_voice_file(check, name, step_ticks, steps, periods, note_layers,
+                     base_binaries, prefix, pitch):
+    """One voice's own track: length, articulation, grid, pitch, and its rhythm."""
+    path, index = set_path(prefix), track_of(prefix, name)
+    nm, sig, tempo, end = track_meta(path)[index]
+    notes, hanging, overlaps = read_track(path, track_index=index)
+
+    check(end == periods[name],
+          f"{name}: track is {end} ticks, its period is {periods[name]}")
+    check(not hanging, f"{name}: {len(hanging)} hanging note(s)")
+    check(not overlaps, f"{name}: {len(overlaps)} same-pitch overlap(s)")
+    if config.ARTICULATION == 'held':
+        # Held to the voice's next attack, the last to the end: from this file's onsets.
+        onsets = sorted(o for o, _, _, _ in notes)
+        held = dict(zip(onsets, [b - a for a, b in zip(onsets, onsets[1:] + [end])]))
+        check(all(d == held[o] for o, d, _, _ in notes),
+              f"{name}: not every note is held until the voice's next attack")
+    else:
+        gate = gate_ticks(step_ticks)
+        check(all(d == gate for _, d, _, _ in notes),
+              f"{name}: not every note is {gate} ticks (gate) long")
+
+    # Notes may abut but never OVERLAP: a second Note On for a sounding pitch.
+    seq = sorted((o, o + d) for o, d, _, _ in notes)
+    overlapping = [(a, b) for (_, a), (b, _) in zip(seq, seq[1:]) if a > b]
+    check(not overlapping,
+          f"{name}: {len(overlapping)} note(s) start before the previous ends")
+    abutting = sum(1 for (_, a), (b, _) in zip(seq, seq[1:]) if a == b)
+    if abutting:
+        print(f"     {name}: {abutting} consecutive pair(s) abut (gate {config.GATE_RATIO}) — "
+              f"correct, but a device that will not retrigger from a zero-length gap "
+              f"needs GATE_RATIO below 1.0")
+
+    check(all(o % step_ticks == 0 for o, _, _, _ in notes),
+          f"{name}: some onsets are off the {step_ticks}-tick grid")
+    off_pitch = [(o, p) for o, _, p, _ in notes if p != pitch]
+    check(not off_pitch,
+          f"{name}: {len(off_pitch)} note(s) not on its note {pitch}; first {off_pitch[:3]}")
+    check(min(v for _, _, _, v in notes) >= config.MIN_VELOCITY,
+          f"{name}: a hit has velocity below {config.MIN_VELOCITY}; MIDI reads velocity 0 "
+          f"as a note-off, so the note would vanish rather than sound")
+
+    layer, periodic = rhythm_from_file(path, step_ticks, note_layers[name], index)
+    check(periodic,
+          f"{name}: onsets are not periodic on its {note_layers[name]}-step note layer")
+    if periodic:
+        check(np.array_equal(layer, base_binaries[name]),
+              f"{name}: the rendered rhythm is not the sieve's note layer")
+
+    bar = sig[0] * (4 * config.TICKS_PER_QUARTER_NOTE) // sig[1]
+    check(end % bar == 0,
+          f"{name}: {end} ticks is not whole bars of {sig[0]}/{sig[1]} — host will pad")
+    check(tempo == mido.bpm2tempo(config.TEMPO_BPM), f"{name}: tempo is not {config.TEMPO_BPM} BPM")
+
+    # The track must be ONE period: not a repeat of something shorter, not a cut.
+    grid = [0] * (end // step_ticks)
+    for onset, _, _, vel in notes:
+        grid[onset // step_ticks] = vel
+    measured = minimal_period(grid)
+    check(measured == steps[name],
+          f"{name}: track spans {steps[name]} steps but the pattern repeats every "
+          f"{measured} — it is {steps[name] // measured} copies, not one period")
+    print(f"  {name}: {len(notes):>3} notes, {end} ticks, {steps[name]} steps, "
+          f"{sig[0]}/{sig[1]}, minimal period {measured}")
+
+
+def check_set_file(check, voices, total_ticks, prefix):
+    """The MIDI file: a track per voice, in order and named for it, every track the whole
+    statement. Returns whether the tracks are there to be read."""
+    path = set_path(prefix)
+    meta = track_meta(path)
+    names, wanted = [nm for nm, _, _, _ in meta], [voice.name for voice in voices]
+    if not check(names == wanted,
+                 f"{os.path.basename(path)}: tracks {names}, expected one per voice {wanted}"):
+        return False
+    for nm, _, _, end in meta:
+        check(end == total_ticks,
+              f"{os.path.basename(path)} track {nm!r}: {end} ticks, expected {total_ticks}")
+    print(f"  {os.path.basename(path)}: a track per voice ({', '.join(names)}), each "
+          f"{total_ticks} ticks")
+    return True
+
+
+def expected_velocity_table(voices, periods):
+    """The velocity table rebuilt from each accent's rarity, independently of the writer."""
+    weights = expected_accent_weights(voices, periods)
+    states = range(1 << len(weights))
+    by_rarity = sorted(states, key=lambda code: (
+        sum(w for bit, w in enumerate(weights) if code >> bit & 1), code))
+    reach = config.MAX_VELOCITY - config.MIN_VELOCITY
+    return {code: round(config.MIN_VELOCITY + Fraction(reach * rank, len(by_rarity) - 1))
+            for rank, code in enumerate(by_rarity)}
+
+
+def expected_accent_weights(voices, periods):
+    """Each accent's rarity, in bit order, rebuilt from config rather than asked for."""
+    weather_weight, span_weights, order = {}, [], None
+    for voice in voices:
+        name, unit = voice.name, voice.step_ticks
+        labels = list(voice.accents)
+        if order is None:
+            order = labels[:-1]
+        elif labels[:-1] != order:
+            raise ValueError(f"{name} orders the weather differently: {labels[:-1]} "
+                             f"not {order}")
+        span = periods[name] // unit
+        for label in labels:
+            firing = sum(1 for x in evaluate(voice.accents[label], span) if x)
+            rarity = Fraction(span - firing, span)
+            if label == labels[-1]:
+                span_weights.append(rarity)
+            elif weather_weight.setdefault(label, rarity) != rarity:
+                raise ValueError(f"weather accent {label!r} is not static: density "
+                                 f"differs between voices")
+    return [weather_weight[label] for label in order] + [max(span_weights)]
+
+
+def check_every_velocity(check, voices, periods, prefix):
+    """EVERY note's velocity, against the table rebuilt from config."""
+    expected = expected_velocity_table(voices, periods)
+    wrong, states_seen = [], set()
+    for voice in voices:
+        name, unit = voice.name, voice.step_ticks
+        labels = list(voice.accents)
+        span = periods[name] // unit
+        firing = {label: evaluate(expr, span) for label, expr in voice.accents.items()}
+        for onset, _, _, velocity in voice_notes(prefix, name):
+            step = onset // unit
+            code = sum(1 << bit for bit, label in enumerate(labels) if firing[label][step])
+            states_seen.add(code)
+            if velocity != expected[code]:
+                wrong.append((name, onset, code, velocity, expected[code]))
+    check(not wrong,
+          f"{len(wrong)} note(s) do not carry the velocity their accent state earns; "
+          f"first few (voice, onset, state, played, expected): {wrong[:5]}")
+    if not wrong:
+        print(f"  one velocity table: {len(states_seen)} accent states reached, every "
+              f"note of every voice carrying the velocity its state earns")
+
+
+def verify(voices, periods, total_ticks, note_layers, base_binaries, prefix, weather,
+           parity):
+    """Run every check, collect every failure, and say what was found."""
+    failures = []
+
+    def check(condition, message):
+        if not condition:
+            failures.append(message)
+        return condition
+
+    print("\nVerifying the rendered files:")
+    steps = {voice.name: len(voice.velocities) for voice in voices}
+    if not check_set_file(check, voices, total_ticks, prefix):
+        print(f"\n  FAILED — {failures[0]}")
+        return False
+
+    failures.extend(check_derivations(base_binaries))
+    check_parity(check, periods, parity, voices, note_layers)
+    check_weather_is_shared(check, voices, weather)
+    check_weather_in_the_files(check, voices, prefix)
+    check_every_velocity(check, voices, periods, prefix)
+    check_no_absolute_repetition(check, voices, note_layers)
+    if not failures:
+        rels = ", ".join(
+            f"{c['name']}={c.get('relationship', 'base sieve')}" for c in config.INSTRUMENT_CONFIGS)
+        print(f"  derivations intact: {rels}")
+
+    pitch = {c['name']: c['pitch'] for c in config.INSTRUMENT_CONFIGS}
+    for voice in voices:
+        check_voice_file(check, voice.name, voice.step_ticks, steps, periods, note_layers,
+                         base_binaries, prefix, pitch[voice.name])
+
+    if failures:
+        print(f"\n  FAILED — {len(failures)} problem(s):")
+        for f in failures:
+            print(f"    - {f}")
+        return False
+    print("\n  All checks passed.")
+    return True
+
+
+# ------------------------------------------------------------------- the wavetables
+
+def read_float_wav(path):
+    """(format tag, channels, bits, marker text, samples): a minimal RIFF reader of its
+    own, since `wave` reads only integer PCM and the checker must not share the
+    writer's code."""
+    with open(path, 'rb') as handle:
+        blob = handle.read()
+    if blob[:4] != b'RIFF' or blob[8:12] != b'WAVE':
+        raise ValueError(f"{path} is not a RIFF WAVE file")
+    found, at = {}, 12
+    while at + 8 <= len(blob):
+        tag, size = blob[at:at + 4], struct.unpack('<I', blob[at + 4:at + 8])[0]
+        found[tag] = blob[at + 8:at + 8 + size]
+        at += 8 + size + size % 2
+    tag, channels = struct.unpack('<HH', found[b'fmt '][:4])
+    bits = struct.unpack('<H', found[b'fmt '][14:16])[0]
+    marker = found.get(b'clm ', b'').rstrip(b'\0').decode('latin1')
+    return tag, channels, bits, marker, np.frombuffer(found[b'data'], dtype='<f4')
+
+
+def expected_lattice(cfg):
+    """(moduli, diagonal or None, product) of the sieve a voice descends from, FOUND rather
+    than summed: the diagonal is the one residue k with k = P/m (mod m) for every modulus m,
+    the Chinese-remainder description of the lattice's diagonal."""
+    by_name = {c['name']: c for c in config.INSTRUMENT_CONFIGS}
+    moduli, pending = set(), [cfg]
+    while pending:
+        current = pending.pop()
+        if 'sieve' in current:
+            moduli.update(int(m) for m in re.findall(r'(\d+)\s*@', current['sieve']))
+        else:
+            pending += [by_name[n] for n in sources_of(current)]
+    moduli = sorted(moduli)
+    product = 1
+    for m in moduli:
+        product *= m
+    if any(np.gcd(a, b) != 1 for i, a in enumerate(moduli) for b in moduli[i + 1:]):
+        return moduli, None, product
+    found = [k for k in range(product) if all(k % m == (product // m) % m for m in moduli)]
+    return moduli, (found[0] if len(found) == 1 else None), product
+
+
+def played_velocities(prefix):
+    """The velocities the MIDI file's notes use, read from the file."""
+    return sorted({msg.velocity for track in mido.MidiFile(set_path(prefix)).tracks
+                   for msg in track if msg.type == 'note_on' and msg.velocity})
+
+
+def bessel_sines(c, m, index):
+    """sin(ct + I sin mt) by Jacobi-Anger, sum_n J_n(I) sin((c + nm)t): each pair's sine
+    amplitudes at harmonics 0, 1, 2 ..., with J_n(I) read off the Fourier series of
+    exp(iI sin t), and a negative harmonic folded back with its sign flipped. The writer
+    instead computes the wave itself and measures it."""
+    size = 1 << max(9, int(np.ceil(np.log2(4 * (float(np.max(index)) + 32)))))
+    theta = 2 * np.pi * np.arange(size) / size
+    bessel = np.fft.fft(np.exp(1j * np.outer(index, np.sin(theta))), axis=1).real / size
+    harmonic = c[:, None] + np.outer(m, np.fft.fftfreq(size, 1 / size).astype(int))
+    width = int(np.abs(harmonic).max()) + 1
+    sines = np.zeros(len(c) * width)
+    np.add.at(sines, (np.arange(len(c))[:, None] * width + np.abs(harmonic)).ravel(),
+              (np.sign(harmonic) * bessel).ravel())
+    return sines.reshape(len(c), width)
+
+
+def share_within(c, m, index, limit):
+    """The share of each pair's energy in harmonics 1 .. limit, the pairs taken a few
+    octaves of index at a time so that a shallow pair needs only a short series."""
+    share = np.empty(len(c))
+    octave = np.floor(np.log2(index + 32)).astype(int)
+    for which in np.unique(octave):
+        rows = np.flatnonzero(octave == which)
+        power = bessel_sines(c[rows], m[rows], index[rows])[:, 1:] ** 2
+        share[rows] = power[:, :limit].sum(axis=1) / power.sum(axis=1)
+    return share
+
+
+def serum_plays(velocity, count):
+    """The frame Serum plays at a velocity, in a table of `count` frames: the frames share
+    velocities 0..127 evenly, the top one taking 127 (measured in Serum 2.1.5)."""
+    return min(int(velocity * count / 127), count - 1)
+
+
+def bessel_brightness(c, m, index, limit):
+    """Where each pair's energy within harmonics 1 .. limit sits on average, in octaves
+    above the fundamental, from Bessel's series."""
+    power = bessel_sines(c, m, index)[:, 1:limit + 1] ** 2
+    power = np.pad(power, ((0, 0), (0, max(0, limit - power.shape[1]))))
+    return power @ np.log2(np.arange(1, limit + 1)) / power.sum(axis=1)
+
+
+def deepest_by_scan(c, m, limit):
+    """Each pair's first index letting more than 0.1% of its energy past the bound: a scan
+    of its own, a quarter radian at a time, and then halving."""
+    low, high = np.zeros(len(c)), np.full(len(c), 0.25)
+    going = np.arange(len(c))
+    while len(going):
+        still = share_within(c[going], m[going], high[going], limit) >= 0.999
+        low[going[still]] = high[going[still]]
+        high[going[still]] += 0.25
+        going = going[still]
+    for _ in range(24):
+        middle = (low + high) / 2
+        ok = share_within(c, m, middle, limit) >= 0.999
+        low, high = np.where(ok, middle, low), np.where(ok, high, middle)
+    return low
+
+
+def meeting(c, m, target, top, limit):
+    """The first index in 0 .. top at which the pair's brightness meets the target, from
+    either side, a quarter radian at a time and then halving; None if it never does."""
+    def bright(index):
+        index = np.atleast_1d(np.asarray(index, dtype=float))
+        return bessel_brightness(np.full(len(index), c), np.full(len(index), m), index, limit)
+    first = bright(0.0)[0] - target
+    if abs(first) <= 1e-12:
+        return 0.0
+    grid = np.append(0.25 * np.arange(1, int(top / 0.25) + 1), top)
+    crossed = np.flatnonzero(np.sign(bright(grid) - target) != np.sign(first))
+    if not len(crossed):
+        return None
+    low, high = (grid[crossed[0] - 1] if crossed[0] else 0.0), grid[crossed[0]]
+    for _ in range(30):
+        middle = (low + high) / 2
+        if np.sign(bright(middle)[0] - target) == np.sign(first):
+            low = middle
+        else:
+            high = middle
+    return high
+
+
+def expected_ladder(rhythm, count):
+    """(carriers, modulators, depths) for a table of `count` frames, found by the checker's
+    own search: equal steps of brightness from the voice's first number alone (0 read as
+    the period) to its last at its deepest; each step met by the number just under it, or
+    the next up that can, or the next down, over its complement's lowest coprime number."""
+    period = len(rhythm)
+    mine = sorted(n if n else period for n in range(period) if rhythm[n])
+    theirs = sorted(n if n else period for n in range(period) if not rhythm[n])
+    usable = [c for c in mine if any(np.gcd(c, m) == 1 for m in theirs)]
+    partner = {c: min(x for x in theirs if np.gcd(c, x) == 1) for c in usable}
+    limit = 2 * period - 1
+    tops = dict(zip(usable, deepest_by_scan(np.array(usable), np.array([partner[c] for c in usable]),
+                                            limit)))
+    last = usable[-1]
+    start = np.log2(usable[0])
+    end = bessel_brightness(np.array([last]), np.array([partner[last]]), np.array([tops[last]]), limit)[0]
+    carriers, depths = [], []
+    for k in range(count):
+        target = start + (end - start) * k / max(count - 1, 1)
+        under = max(i for i, c in enumerate(usable) if np.log2(c) <= target + 1e-12)
+        for i in [under, *range(under + 1, len(usable)), *range(under - 1, -1, -1)]:
+            depth = meeting(usable[i], partner[usable[i]], target, tops[usable[i]], limit)
+            if depth is not None:
+                break
+        carriers.append(usable[i])
+        depths.append(depth if depth is not None else np.nan)
+    c = np.array(carriers)
+    return c, np.array([partner[x] for x in carriers]), np.array(depths)
+
+
+def check_wavetables(base_binaries, prefix):
+    """Every frame of every wavetable read back, measured, and matched to the sieve.
+
+    Checked: the format, a non-factory marker and no blending; a frame for each velocity
+    the MIDI file plays, each landing on a frame of its own in Serum, in order; that
+    every frame is, sine for sine, the FM pair that meets its equal step of the climb
+    from the voice's first number to its last (see expected_ladder), with nothing above
+    two periods or out of sine phase; that the frames climb from dull to bright; one RMS
+    across the table, with the loudest peak at the headroom limit.
+    """
+    failures = []
+    samples = config.WAVETABLE_FRAME_SAMPLES
+    marker = f"<!>{samples} 00000000 wavetable (www.xferrecords.com)"
+    heard = played_velocities(prefix)
+    count = len(heard)
+    if [serum_plays(v, count) for v in heard] != list(range(count)):
+        return [f"the velocities {heard} do not each land on a frame of their own in a "
+                f"{count}-frame table"]
+    expected = {}
+
+    def inspect(label, path, rhythm):
+        tag, channels, bits, found, audio = read_float_wav(path)
+        if (tag, channels, bits) != (3, 1, 32):
+            return (f"{label}: format {tag}, {channels} ch, {bits}-bit; expected format 3, "
+                    f"mono, 32-bit float")
+        if found != marker:
+            return f"{label}: marker {found!r}, expected {marker!r}"
+        if len(audio) != samples * count:
+            return (f"{label}: {len(audio) // samples} frames, expected {count}, one for "
+                    f"each velocity the piece plays")
+        frames = audio.reshape(count, samples).astype(float)
+        limit = 2 * len(rhythm) - 1
+        if tuple(rhythm) not in expected:
+            c, m, depth = expected_ladder(rhythm, count)
+            sines = bessel_sines(c, m, depth)[:, 1:limit + 1]
+            sines = np.pad(sines, ((0, 0), (0, limit - sines.shape[1])))
+            expected[tuple(rhythm)] = (c, m, depth, sines / np.linalg.norm(sines, axis=1, keepdims=True))
+        c, m, depth, shapes = expected[tuple(rhythm)]
+        spectra = np.fft.rfft(frames, axis=1) / (samples / 2)
+        if np.abs(spectra[:, limit + 1:]).max() > 1e-5 or np.abs(spectra[:, 0]).max() > 1e-5:
+            return f"{label}: energy above harmonic {limit}, or at 0 Hz"
+        if np.abs(spectra.real).max() > 1e-5:
+            return f"{label}: a harmonic out of sine phase, so not FM of sines"
+        sines = -spectra.imag[:, 1:limit + 1]
+        sines = sines / np.linalg.norm(sines, axis=1, keepdims=True)
+        for k in range(count):
+            match = float(sines[k] @ shapes[k])
+            if match < 1 - 1e-6:
+                return (f"{label} frame {k + 1}: not {c[k]} over {m[k]} at depth "
+                        f"{depth[k]:.4f} (match {match:.6f})")
+        power = sines ** 2
+        lights = power @ np.log2(np.arange(1, limit + 1))
+        if np.any(np.diff(lights) < -1e-9):
+            return (f"{label}: the frames do not climb from dull to bright "
+                    f"({', '.join(f'{x:.2f}' for x in lights)} octaves up)")
+        rms = np.sqrt((frames ** 2).mean(axis=1))
+        if np.abs(rms / rms[0] - 1).max() > 1e-4:
+            return (f"{label}: frames differ in level (RMS {rms.min():.5f}-{rms.max():.5f}); "
+                    f"every frame must sit at one RMS")
+        if abs(np.abs(audio).max() - 0.95) > 1e-6:
+            return (f"{label}: loudest peak {np.abs(audio).max():.6f}, expected 0.95 — the "
+                    f"gain is not set by the table's loudest frame")
+        return None
+
+    for name, binary in base_binaries.items():
+        rhythm = [int(x) for x in binary]
+        tables = [(f"{name} table", f"{prefix}_wavetable_{name}.wav", rhythm)]
+        if config.SERUM_PRESETS:
+            tables.append((f"not {name} table", f"{prefix}_wavetable_not_{name}.wav",
+                           [1 - x for x in rhythm]))
+        for label, filename, which in tables:
+            problem = inspect(label, os.path.join(output_dir('wavetables'), filename), which)
+            if problem:
+                failures.append(problem)
+    return failures
+
+
+# ------------------------------------------------------------------- the Serum presets
+
+def read_cbor(blob, at=0):
+    """(value, next position): a CBOR reader of its own, not the writer's."""
+    first = blob[at]
+    major, info = first >> 5, first & 31
+    at += 1
+    if major == 7:
+        simple = {20: False, 21: True, 22: None}
+        if info in simple:
+            return simple[info], at
+        if info == 27:
+            return struct.unpack('>d', blob[at:at + 8])[0], at + 8
+        raise ValueError(f"CBOR simple value {info} is not expected in a Serum patch")
+    if info < 24:
+        n = info
+    else:
+        size = {24: 1, 25: 2, 26: 4, 27: 8}[info]
+        n, at = int.from_bytes(blob[at:at + size], 'big'), at + size
+    if major == 0:
+        return n, at
+    if major == 1:
+        return -1 - n, at
+    if major == 3:
+        return blob[at:at + n].decode('utf-8'), at + n
+    if major == 4:
+        items = []
+        for _ in range(n):
+            item, at = read_cbor(blob, at)
+            items.append(item)
+        return items, at
+    if major == 5:
+        found = {}
+        for _ in range(n):
+            key, at = read_cbor(blob, at)
+            found[key], at = read_cbor(blob, at)
+        return found, at
+    raise ValueError(f"CBOR major type {major} is not expected in a Serum patch")
+
+
+def read_preset(path):
+    """(header, patch) from a .SerumPreset, checking the container on the way."""
+    with open(path, 'rb') as handle:
+        return read_container(handle.read())
+
+
+def read_container(blob):
+    """(header, patch) from an Xfer container: a preset file, or a host's saved state."""
+    if blob[:9] != b'XferJson\0':
+        raise ValueError("not an Xfer container")
+    size = struct.unpack('<Q', blob[9:17])[0]
+    header = json.loads(blob[17:17 + size])
+    length, marker = struct.unpack('<II', blob[17 + size:25 + size])
+    compressed = blob[25 + size:]
+    if marker != 2 or header.get('hash') != hashlib.md5(compressed).hexdigest():
+        raise ValueError("container marker or hash does not match its contents")
+    payload = zstd.decompress(compressed)
+    if len(payload) != length:
+        raise ValueError(f"payload is {len(payload)} bytes, the container says {length}")
+    patch, end = read_cbor(payload)
+    if end != len(payload):
+        raise ValueError("payload has bytes after the patch")
+    return header, patch
+
+
+def check_presets(base_binaries, units, prefix):
+    """Every Serum preset read back by its own reader, every derived number recomputed.
+
+    For each voice, one preset named for its track: the drum's pitch from OCT/SEM/FINE
+    against the attack rate the note layer gives; the decays against its median gap; the
+    strike against the lattice's d/P of an octave; velocity picking the frame of a table
+    with one per velocity played; both oscillators starting every note at phase 0, with
+    no random phase; and the complement as FM modulator at 1:1, through its strike, its
+    depth at velocity 127 the one at which Serum's FM (55,850 Hz x depth^4, measured)
+    swings the pitch by the pitch itself. Nothing may be missing and nothing extra.
+    """
+    failures = []
+    folder = output_dir('presets')
+    title = config.TITLE                  # the labelled folder in Serum
+    project = config.SERUM_PROJECT
+    seconds_per_tick = 60 / (config.TEMPO_BPM * config.TICKS_PER_QUARTER_NOTE)
+    velocity = [16, 0]
+    expected = set()
+    frames = len(played_velocities(prefix)) * config.WAVETABLE_FRAME_SAMPLES
+
+    def near(a, b, tolerance=1e-9):
+        return abs(a - b) <= tolerance
+
+    for cfg in config.INSTRUMENT_CONFIGS:
+        name = cfg['name']
+        binary = [int(x) for x in base_binaries[name]]
+        step = units[name] * seconds_per_tick
+        onsets = [i for i, x in enumerate(binary) if x]
+        gaps = [(b - a) % len(binary) or len(binary) for a, b in zip(onsets, onsets[1:] + onsets[:1])]
+        pitch = len(onsets) / (len(binary) * step) * 2 ** config.KIT_OCTAVES_UP
+        decay = statistics.median(gaps) * step
+        _, d, product = expected_lattice(cfg)
+        strike = 1200 * d / product if d else 0.0
+        preset = f'{title} {name}'
+        expected.add(f'{preset}.SerumPreset')
+        try:
+            header, patch = read_preset(os.path.join(folder, f'{preset}.SerumPreset'))
+        except (OSError, ValueError) as error:
+            failures.append(f"{preset}: {error}")
+            continue
+        problems = []
+        a, b = patch['Oscillator0'], patch['Oscillator1']
+        params = a['plainParams']
+        heard = 8.175798915643707 * 2 ** (params['kParamOctave']
+                                          + (params['kParamCoarsePit'] + params['kParamFine'] / 100) / 12)
+        slots = [patch[f'ModSlot{i}'] for i in range(6)]
+        if header.get('presetName') != preset or patch.get('presetName') != preset:
+            problems.append("name")
+        if header.get('presetAuthor') != 'sifters' or 'sifters' not in header.get('tags', []):
+            problems.append("not marked as sifters")
+        if a['WTOsc0']['relativePathToWT'] != f'{project}/{title}/{name}.wav':
+            problems.append("carrier table")
+        if params['kParamPitchTrack'] != 0.0 or not near(heard, pitch, 0.05):
+            problems.append(f"pitch {heard:.2f} Hz, the attack rate gives {pitch:.2f}")
+        if not near(patch['Env0']['plainParams']['kParamDecay'], decay) or \
+                not near(patch['Env1']['plainParams']['kParamDecay'], step):
+            problems.append("decays")
+        if slots[0]['source'] != velocity or slots[0]['destModuleParamName'] != 'kParamTablePos':
+            problems.append("colour routing")
+        if a['WTOsc0'].get('numFrames') != frames or b['WTOsc1'].get('numFrames') != frames:
+            problems.append(f"tables of {a['WTOsc0'].get('numFrames')} and "
+                            f"{b['WTOsc1'].get('numFrames')} samples, expected {frames}")
+        for osc in (a['WTOsc0'], b['WTOsc1']):
+            if osc['plainParams'].get('kParamInitialPhase') != 0.0 or \
+                    osc['plainParams'].get('kParamRandomPhase') != 0.0:
+                problems.append("a stroke may start at another phase (PHASE 0, RAND 0 expected)")
+                break
+        if not near(slots[4]['plainParams']['kParamAmount'], 100 * (pitch / 55850) ** 0.25, 1e-5):
+            problems.append(f"FM depth {slots[4]['plainParams']['kParamAmount']:.4f}%, the "
+                            f"pitch gives {100 * (pitch / 55850) ** 0.25:.4f}%")
+        if not near(slots[2]['plainParams']['kParamAmount'] * 1.2 * 100, strike, 1e-6):
+            problems.append("strike")
+        if a['WTOsc0']['plainParams'].get('kParamWarpMenu') != 'kFM_OSC':
+            problems.append("no FM warp")
+        if b['plainParams'].get('kParamEnable') != 1.0 or b['plainParams'].get('kParamVolume') != 0.0:
+            problems.append("modulator not enabled and silent")
+        if b['WTOsc1']['relativePathToWT'] != f'{project}/{title}/not {name}.wav':
+            problems.append("modulator is not the complement")
+        offset = b['plainParams']['kParamCoarsePit'] - params['kParamCoarsePit']
+        if any(b['plainParams'][k] != params[k] for k in ('kParamOctave', 'kParamFine')) \
+                or not near(offset, 0.0):
+            problems.append(f"ratio {2 ** (offset / 12):.4f}, expected 1:1")
+        if not near(patch['Env2']['plainParams']['kParamDecay'], decay):
+            problems.append("FM decay")
+        if slots[3]['source'] != velocity or slots[4]['source'] != [4, 16] or \
+                slots[4]['destModuleParamName'] != 'kParamWarp' or \
+                slots[5]['plainParams']['kParamAmount'] != slots[2]['plainParams']['kParamAmount']:
+            problems.append("FM routings")
+        if problems:
+            failures.append(f"{preset}: " + ", ".join(problems))
+    found = {f for f in os.listdir(folder) if f.endswith('.SerumPreset')}
+    if found != expected:
+        failures.append(f"presets missing {sorted(expected - found)[:3]}, extra {sorted(found - expected)[:3]}")
+    if not failures:
+        print(f"  {len(expected)} presets, one per track: every drum's pitch, decays and strike "
+              f"recomputed from its note layer; its complement as modulator, 1:1, as deep as "
+              f"its pitch allows; phase 0; its routings")
+    return failures
+
+
+# ------------------------------------------------------------------------- the Live Set
+
+# What a preset file adds to a patch, and a host's saved state does not carry.
+PRESET_FILE_FIELDS = ('arpBankDisplayName', 'clipBankDisplayName', 'fileType', 'presetAuthor',
+                      'presetDescription', 'presetName')
+LIVE_POINTEE = re.compile(r'AutomationTarget|Pointee|\w*ModulationTarget|ControllerTargets\.\d+')
+LIVE_DENOMINATORS = (1, 2, 4, 8, 16)
+
+
+def hex_blob(element):
+    return bytes.fromhex(''.join(element.text.split()))
+
+
+def check_live_track(name, track, prefix, gain, beats):
+    """One track of the set: Serum alone on its preset, and the MIDI file's notes."""
+    problems = []
+    devices = list(track.find('DeviceChain/DeviceChain/Devices'))
+    if (len(devices) != 1 or devices[0].tag != 'PluginDevice'
+            or devices[0].find('PluginDesc/Vst3PluginInfo/Name').get('Value') != 'Serum 2'):
+        problems.append(f"devices {[d.tag for d in devices]}, expected Serum 2 alone")
+    else:
+        preset = devices[0].find('PluginDesc/Vst3PluginInfo/Preset/Vst3Preset')
+        label = f"{prefix} {name}"
+        try:
+            p_header, p_patch = read_container(hex_blob(preset.find('ProcessorState')))
+            c_header, c_patch = read_container(hex_blob(preset.find('ControllerState')))
+            _, saved = read_preset(os.path.join(output_dir('presets'), f"{label}.SerumPreset"))
+        except (OSError, ValueError) as error:
+            problems.append(f"Serum's state: {error}")
+        else:
+            want = {k: v for k, v in saved.items() if k not in PRESET_FILE_FIELDS}
+            want['component'] = 'processor'
+            if p_header.get('component') != 'processor' or p_patch != want:
+                problems.append(f"Serum's patch is not the preset '{label}'")
+            if (c_header.get('component') != 'controller'
+                    or c_header.get('presetName') != label or c_patch.get('presetName') != label):
+                problems.append(f"Serum would not show '{label}'")
+
+    clips = list(track.find('DeviceChain/MainSequencer/ClipTimeable/ArrangerAutomation/Events'))
+    in_session = sum(len(value) for value in
+                     track.findall('DeviceChain/MainSequencer/ClipSlotList/ClipSlot/ClipSlot/Value'))
+    if len(clips) != 1 or clips[0].tag != 'MidiClip' or in_session:
+        problems.append(f"{len(clips)} arrangement clip(s) and {in_session} in the session, "
+                        f"expected one clip at bar 1")
+    else:
+        clip = clips[0]
+        bounds = [float(clip.get('Time')), float(clip.find('CurrentStart').get('Value')),
+                  float(clip.find('CurrentEnd').get('Value')),
+                  float(clip.find('Loop/LoopEnd').get('Value'))]
+        if bounds != [0, 0, beats, beats] or clip.find('Loop/LoopOn').get('Value') != 'true':
+            problems.append(f"the clip spans {bounds}, expected bar 1 for {beats:g} beats, looped")
+        stored = sorted((float(e.get('Time')), float(e.get('Duration')),
+                         int(keytrack.find('MidiKey').get('Value')), int(e.get('Velocity')))
+                        for keytrack in clip.find('Notes/KeyTracks')
+                        for e in keytrack.find('Notes'))
+        tpq = config.TICKS_PER_QUARTER_NOTE
+        heard = sorted((onset / tpq, length / tpq, pitch, velocity)
+                       for onset, length, pitch, velocity in voice_notes(prefix, name))
+        if stored != heard:
+            problems.append(f"the clip's {len(stored)} notes are not the MIDI file's "
+                            f"{len(heard)} for track {name}")
+    volume = float(track.find('DeviceChain/Mixer/Volume/Manual').get('Value'))
+    if abs(volume - gain) > 1e-9:
+        problems.append(f"fader {volume}, expected {gain} ({config.LIVE_TRACK_GAIN_DB:+g} dB)")
+    return problems
+
+
+def check_live_set(prefix, names):
+    """The Live Set read back, and held to the MIDI file and the presets, not to the writer.
+
+    Checked: a MIDI track per voice, in order and named for it, Serum 2 alone on each, its
+    two states (decoded by this module's own reader) that voice's preset as a host saves it
+    and its name; the one clip at bar 1 holding exactly the MIDI file's notes for that
+    track; tempo and meter both as a value and as the main track's envelope, the meter one
+    Live can show and, where the MIDI tracks share one, theirs; the loop on the whole
+    statement; the faders; ids unique where Live numbers them together.
+    """
+    path = os.path.join(output_dir('live'), f"{prefix}.als")
+    try:
+        with gzip.open(path) as handle:
+            root = ET.parse(handle).getroot()
+    except (OSError, EOFError, ET.ParseError) as error:
+        return [f"{prefix}.als: {error}"]
+    live = root.find('LiveSet')
+    tracks = list(live.find('Tracks'))
+    found = [(t.tag, t.find('Name/EffectiveName').get('Value')) for t in tracks]
+    if found != [('MidiTrack', name) for name in names]:
+        return [f"{prefix}.als: tracks {found}, expected a MIDI track per voice {list(names)}"]
+    meta = track_meta(set_path(prefix))
+    beats = meta[0][3] / config.TICKS_PER_QUARTER_NOTE
+    gain = 10 ** (config.LIVE_TRACK_GAIN_DB / 20)
+    failures = []
+    for name, track in zip(names, tracks):
+        problems = check_live_track(name, track, prefix, gain, beats)
+        if problems:
+            failures.append(f"{prefix}.als track {name}: " + "; ".join(problems))
+
+    mixer = live.find('MainTrack/DeviceChain/Mixer')
+    envelopes = {env.find('EnvelopeTarget/PointeeId').get('Value'):
+                 [float(e.get('Value')) for e in env.find('Automation/Events')]
+                 for env in live.findall('MainTrack/AutomationEnvelopes/Envelopes/AutomationEnvelope')}
+    tempo = float(mixer.find('Tempo/Manual').get('Value'))
+    if tempo != config.TEMPO_BPM or envelopes.get(mixer.find('Tempo/AutomationTarget').get('Id')) != [tempo]:
+        failures.append(f"{prefix}.als: tempo is not {config.TEMPO_BPM} BPM in both places")
+    code = int(mixer.find('TimeSignature/Manual').get('Value'))
+    meter = (code % 99 + 1, 2 ** (code // 99))        # Live's code: 4/4 is 201
+    shared = {sig for _, sig, _, _ in meta}
+    if envelopes.get(mixer.find('TimeSignature/AutomationTarget').get('Id')) != [code]:
+        failures.append(f"{prefix}.als: the meter's value and its envelope disagree")
+    if meter[1] not in LIVE_DENOMINATORS:
+        failures.append(f"{prefix}.als: meter {meter[0]}/{meter[1]} is not one Live can show")
+    elif len(shared) == 1 and next(iter(shared))[1] in LIVE_DENOMINATORS and shared != {meter}:
+        failures.append(f"{prefix}.als: meter {meter[0]}/{meter[1]}, the MIDI tracks' is {shared}")
+    transport = live.find('Transport')
+    loop = [transport.find(k).get('Value') for k in ('LoopOn', 'LoopStart', 'LoopLength')]
+    if loop[0] != 'true' or float(loop[1]) != 0 or float(loop[2]) != beats:
+        failures.append(f"{prefix}.als: the loop is {loop}, expected on, 0 to {beats:g} beats")
+
+    ids = [int(e.get('Id')) for e in root.iter() if 'Id' in e.attrib and LIVE_POINTEE.fullmatch(e.tag)]
+    if len(ids) != len(set(ids)) or max(ids) >= int(live.find('NextPointeeId').get('Value')):
+        failures.append(f"{prefix}.als: ids Live numbers together repeat, or pass NextPointeeId")
+    if len({t.get('Id') for t in tracks}) != len(tracks):
+        failures.append(f"{prefix}.als: two tracks share an id")
+    scenes = len(live.find('Scenes'))
+    if any(len(t.findall('DeviceChain/MainSequencer/ClipSlotList/ClipSlot')) != scenes for t in tracks):
+        failures.append(f"{prefix}.als: a track's clip slots do not match the {scenes} scenes")
+    if not failures:
+        print(f"  {prefix}.als: {len(tracks)} tracks ({', '.join(names)}), each the MIDI file's "
+              f"notes in one clip and Serum on its preset; {tempo:g} BPM, {meter[0]}/{meter[1]}, "
+              f"loop {beats:g} beats")
+    return failures

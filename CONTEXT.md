@@ -2,7 +2,7 @@
 
 > This file is the canonical reference for continuing work across machines and sessions.
 > **Always update this file at the end of a working session.**
-> Last updated: 2026-11-05
+> Last updated: 2026-11-07
 
 ---
 
@@ -89,7 +89,136 @@ nothing lost, `eight_five` inside the series, and the file layout cleaned up.
 
 ---
 
-## CURRENT — `dois_48`: ready to work on, the same music (2026-10-27)
+## CURRENT — `dois_50`: few frames, dull to bright; phase and FM from Serum measured (2026-11-07)
+
+The author, after an account of how Serum handles wavetables (guide pp. 38-58, 274-303,
+319-321, 346-347, re-read): "lets do what you suggest, but i do like what serum is saying
+about the approach to dull to bright with fewer frames ... i would like everything to
+remain programatic, and derived from the sieve itself, not such variety for varietys
+sake.. although i would like there to be increased variety if there are multiple frames,
+its just that before there were many frames that were very similar to each other".
+`dois_50` is `dois_49` with a new wavetable rule and three preset changes; the rhythm and
+accents are unchanged (`dois_50.mid` = `dois_49.mid` message for message, stamp aside).
+`dois_49`, never committed, moved into `archive/` (its `.venv` to the Trash as
+"dois_49 venv").
+
+**Measured in Serum 2.1.5 (pedalboard), before building:**
+- *Phase.* The init patch stores no values, so every WT oscillator ran at Serum's defaults,
+  PHASE 180°, RAND 100%: both oscillators started each note at a random phase, also on a
+  held note retriggered on the same key. In `dois_49` two strokes at one velocity differed
+  by 0.1-0.2 octave on average as the piece plays them, up to ~0.5 at velocities 73-127,
+  wider than B's closest two accents. RAND 0 makes them identical. 187 of 227 factory
+  presets that save RandomPhase set it to 0.
+- *FM (B) ('kFM_OSC')* is true linear FM: it swings the carrier by a number of HERTZ that
+  depends only on the warp depth: 55,850 Hz × depth⁴ for a full-scale sine modulator
+  (0.10 → 5.6 Hz, 0.20 → 89, 0.30 → 452, 0.40 → 1,429; instantaneous frequency projected on
+  the modulator's sinusoid), the same at every carrier and modulator pitch, MIDI note
+  (tracking off) and sample rate. `dois_49`'s FM_PEAK_DEPTH 1.0 swung it far past hearing;
+  a low voice got the most (index = swing / modulator Hz), which is why B's loud accents
+  converged.
+- *Frames.* With VELO on WT POS at 100%, a table of N frames plays frame ⌊vN/127⌋ (127 the
+  last): the frames share the velocities evenly (nine-frame factory table). Serum keeps a
+  table's frames at their written relative levels (dois_49's equal-RMS frames played
+  equal). Its playback is anti-aliased of its own (guide p. 38), so 2P - 1 is the engine's
+  rule, not Serum's need. Patches cannot point at tables outside Serum's Tables folder.
+- Not settled: how the FM depth scales with the modulator's level (the factory sine tried
+  was a spectral-morph table, so not the frame read).
+
+**The rule (`wavetable.py`):** one frame per velocity the piece plays (8; `frame_count`
+refuses velocities Serum would put on one frame). Brightness = power-weighted mean of
+log2 h, octaves above the fundamental. The climb: equal steps from the voice's first
+number alone (a sine) to its last number at its deepest (first index letting > 0.1% past
+2P - 1). Each step met exactly: carrier = the voice's number just under the step (log2 c
+≤ step), else the next up that can meet it (drawn down), else the next down; modulator =
+its complement's lowest coprime number; depth = the first index at which the brightness
+meets the step. Both searches a quarter radian at a time, then halving. Since W1 ≥ the
+difference of means, neighbours are at least one step apart. Psappha: A 1/2 1/2 1/2 4/5
+6/5 12/5 20/7 36/5 (depth 0-5.8 rad, 0.0 → 5.1 octaves), B 2/1 2/1 2/1 5/1 9/1 9/1 18/1
+26/1, C 1/3 1/3 2/3 4/3 6/5 11/3 19/3 32/3, D 1/2 1/2 1/2 4/3 6/5 11/2 19/2 33/2;
+neighbours 0.46-0.93 octave in the tables. A carrier alone is a sine at its number, so B's
+softest accent and C's second sound on harmonic 2, an octave above the drum (kept: it
+follows from the sieve; frames with FM keep the pitch). Tried and dropped on the way:
+one pair's index ladder (wide, clear steps, but A = D: it reads only two numbers); the whole
+complement as one modulator (voice-specific, but steps of 0.03-0.14); every pair by
+brightness (mostly near-sines); the voice's numbers in turn (non-monotone and nine equal
+frames for D on the 8 × 5 × 3 sieve, which the check caught).
+
+**The presets (`serum.py`):** numFrames = frames × 2048; PHASE 0 and RAND 0 on both
+oscillators (`kParamInitialPhase`, `kParamRandomPhase` in WTOscN.plainParams); FM depth
+at velocity 127 = (pitch / 55,850)^¼, the swing equal to the pitch (index 1 at 1:1):
+A, C 23.6%, B 19.6%, D 20.4%. `FM_PEAK_DEPTH` removed from `config.py`. As heard (four
+strokes a velocity, after a warm-up note: the first stroke after loading renders
+differently): brightness rises in equal steps, A 1.88 → 7.01 octaves above 50 Hz in
+0.73-octave steps, B 0.54, C and D 0.70; neighbouring accents 0.54-0.92 octave apart
+(`dois_49` 0.21-3.63, zig-zagging); repeats identical (`dois_49` up to 0.45). Mix peak
++0.04 dBFS at 0 dB, so the faders stay at -2 dB. Serum plays each track's stored state
+sample for sample like its preset.
+
+**Checked another way (`check.py`):** Serum's frame rule restated; the climb re-derived by
+Bessel's series with its own quarter-radian scans; every frame matched (> 1 - 1e-6); the
+brightness non-decreasing; the presets' frame counts, phase and FM depth recomputed. Eight
+broken tables and six broken presets refused in the tests. 134 tests, ~60 s (`dois_49`
+128, ~100 s); a render ~1 s. Installed: `Tables/sifters/dois_50`, `Presets/User/sifters/
+dois_50`, and `dois_50.als` in the dois Project (byte-identical to `live/`).
+
+## `dois_49`: FM frames, each a departure (2026-11-06)
+
+The author: "i do like what you created, i especially like using fm to create interesting
+waveforms. id like to see more dynamic fm wave forms where each frame represents a
+departure from the other ones". `dois_49` is `dois_48` with a new wavetable rule; the
+rhythm, accents, velocities and presets are unchanged (`dois_49.mid` = `dois_48.mid`
+message for message, stamp aside; the presets value for value apart from name, description
+and table folder). `dois_48` moved, unedited, into `archive/` (its `.venv` to the Trash as
+"dois_48 venv"); it still renders its own files there, stamp aside.
+
+**Measured first:** through the presets (velocity picks the frame) each voice plays only 8
+of its 128 frames (velocities 1, 19 … 127), and `dois_48`'s tables held 40 distinct frames
+repeated round the 128; its closest two played frames sat 0.08-0.17 octave apart.
+
+**The rule (`wavetable.py`):** frame = sin(c t + I sin m t). c is one of the voice's numbers
+as a harmonic (n, with 0 read as P), m one of its complement's: "what a voice leaves out
+modulates what it keeps", the presets' rule inside each frame. B's own numbers alone gave
+only 70 coprime pairs, too few for 128 frames. c and m coprime, so every frame is one cycle
+and the drum keeps its pitch. I is the first index at which more than 0.1% of the energy
+passes 2P - 1, the two-period bound (doubling then 24 halvings; 0.51-73 rad), cut there.
+Candidates: 206 (A, B), 214 (C), 251 (D). Order: furthest-point (each frame the candidate
+furthest from all before it) by the earth mover's distance along log2 of the harmonic
+number, i.e. octaves the energy must move; the first pick is the lowest pair. The played
+velocities (`compose.played_velocities`; the check reads them from the MIDI file) take the
+first picks, lowest velocity first, the other frames the rest in order; a voice with fewer
+candidates than frames goes round again. Every frame at one RMS, one gain to peak 0.95.
+Retired: the cut, the register and the diagonal frame order (`frame_order`).
+
+**Result:** all 128 frames differ in every table; the 8 played frames sit at least
+0.77-0.95 octave apart. Through Serum 2.1.5 (pedalboard, a stroke per velocity, first 200
+ms, 1/12-octave bands): the accent strokes sit on average 1.2-1.7 octaves apart (`dois_48`
+~0.65); the closest pair A 0.32, B 0.12, C 0.35, D 0.42 (`dois_48` 0.19, 0.10, 0.16, 0.09).
+B's loudest strokes converge because Serum's live FM at high velocity brightens every frame
+alike. Brightness spreads 3.4-7.0 octaves above 50 Hz (`dois_48` 5.0-7.6).
+
+**Level:** FM frames are dense, not spiky: strokes ~5 dB louder, mix RMS 12 dB higher; the
+mix peaked +0.04 dBFS at 0 dB faders, so `LIVE_TRACK_GAIN_DB` = -2.0 (was +6), peak ~-2 dBFS
+as before. Serum plays each track's stored state sample for sample like its preset.
+
+**Checked another way (`check.py`):** every frame predicted by Jacobi-Anger (J_n(I) from the
+Fourier series of exp(iI sin t)), each pair's depth by its own scan (half a radian at a
+time) and halving, grouped by size so shallow pairs use short series; each frame matched to
+a pair (correlation > 1 - 1e-6), nothing above 2P - 1 or at 0 Hz, sine phase, the
+departure order verified pick by pick, one RMS, the peak. Writer and check depths agree to
+4e-6 rad. Its first run caught a writer bug (0, read as P, sorted first, so the "lowest
+pair" was (40, ·)). `tests/test_wavetables.py` rewritten with a synthesis and depth search
+of its own: the drum's pitch (gcd 1), departures never growing, the played frames at least
+0.7 octave apart, and seven broken tables refused (factory flag, a harmonic above the
+bound, phase, level, a shallower depth, two frames swapped, the played velocities
+ignored). 128 tests, ~100 s (was ~40 s; the 8 × 5 × 3 sieve alone takes 15 s, with 2,388 pairs a voice).
+
+**Installed:** Serum's `sifters/dois_49` tables and presets, and `dois_49.als` in the dois
+Project. Not opened in Live: `dois_48.als` was open there, and opening a second set makes
+Live ask to save the first.
+
+---
+
+## `dois_48`: ready to work on, the same music (2026-10-27)
 
 The author asked for every file to be reviewed for production, then for the repo to be
 made ready to work on and the wavetables and presets checked in Ableton. `dois_48` is
