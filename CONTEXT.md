@@ -2,7 +2,7 @@
 
 > This file is the canonical reference for continuing work across machines and sessions.
 > **Always update this file at the end of a working session.**
-> Last updated: 2026-11-07
+> Last updated: 2026-11-08
 
 ---
 
@@ -89,7 +89,262 @@ nothing lost, `eight_five` inside the series, and the file layout cleaned up.
 
 ---
 
-## CURRENT — `dois_50`: few frames, dull to bright; phase and FM from Serum measured (2026-11-07)
+## CURRENT — `dois_55`: a clip per pass, in Session View (2026-11-09)
+
+The author compared their hand-built `100926dois.als` (Oct 9, from about dois_37's MIDI:
+session clips in slot 0, each the 40-beat cycle, clip meter 40/16, song 4/4, 92 BPM) with
+dois_52 and dois_54 (one arrangement clip per track). Same rhythm in 100926dois and dois_52
+(A, B, C x4, D x3 over 40 beats); dois_54 A, B, C x5, D x8 over 50. Session View was more
+helpful, "so that i could see the individual repetitions of each cycle"; they want to
+confirm "the correct number of repetitions are being made, and that each clip is the
+correct length for its corresponding base unit duration".
+
+**The design.** One session clip per pass: `A 1/5` ... `D 8/8` in slots 1 on, each one pass
+(layer x step: A, B, C 10 beats, D 6.25), its clip meter the pass as one bar (40/16, 25/16:
+midi.meter_for(pass ticks)), loop off. Chained by follow actions: FollowActionA 4 (Next,
+Live's default), IsLinked, LoopIterations 1, chance 100/0, enabled on all but the last;
+LaunchQuantisation 0 (Global). Live 12's manual: a clip follow action "happens exactly
+after the duration" unless the clip's quantization is a value other than None or Global;
+"Follow Actions circumvent global quantization". The last clip has no follow action and
+plays out: every track stops at 50 beats. The template's arrangement clip is the shape
+each session clip is copied from, then removed; scenes_for adds scenes past 40 if a piece
+needs them. Music unchanged: the MIDI's notes and meta, all 8 tables byte for byte; each
+track's clips joined = dois_54's clip.
+
+**Held notes.** A session clip stops its notes when the next launches, so ARTICULATION
+'held' now holds to the next attack or the end of its pass (midi.note_lengths takes the
+layer; Voice.layer), in the MIDI file as in the set. 'step', the piece's, is unchanged.
+
+**Checked another way.** check.expected_pass: the step from config (expected_unit), the
+pass the fewest steps the track's onsets repeat in, so (4800, 5) x3 and (3000, 8) from the
+MIDI file, not from live.py. check_session_clips holds the slots, names, bounds, loop off,
+the clip meter's bar = the pass, each pass's notes, the chain and the last's stop, Global
+quantization, an empty arrangement. New tests catch a missing pass, a clip of another
+length, a broken chain, a looping clip, a clip left in the arrangement. 157 tests, ~86 s.
+The Serum states are written by unchanged code and held to the presets as before.
+
+**Layout:** dois_54 (never committed) to archive/dois_54, its .venv to the Trash. Installed:
+Tables and Presets under sifters/dois_55; dois_55.als in the dois Project, identical to the
+render.
+
+---
+
+## `dois_54`: Psappha's lines, a polyrhythm from the moduli, one cycle (2026-11-08)
+
+The author asked whether there are more idiomatic relationships between the voices,
+analysing "how they are distributed in totality". Found (Frontiers in Psychology 2020,
+PMC7849451, from the score and Flint 1993): Psappha's first 40 pulses set this very sieve
+as line B2 = S, B1 = its complement, B3 = the complement one pulse early; from pulse 40 a
+metabola, moduli 8 -> 7 and 5 -> 6 (residues as written, "a few adaptations"). Our A and B
+were B2 and B1; pulses 0-2 come out as the paper says (S; S + B3; complement). Measured in
+dois_53: A|B = every sixteenth once; C (A >> 13) doubled 20 A and 7 B strokes; D (A & C on
+triplets) had 40 of 60 strokes between sixteenths and 10 where A and C met. Rejected: the
+7/6 metabola as a simultaneous voice (the engine refuses: an 8/5 weather is not static on
+a 42-step layer, Principle III); decomposing the sieve into its modules (A: 16, 8 of them
+single strokes; B: 13 single strokes). Then the author: keep polyrhythms, programmatic,
+not too long, "the piece concluded after one complete cycle of all rhythms, where pariety
+is achieved". AskUserQuestion: D faster, 25 s (over D slower, 40 s); play once and stop.
+A third derived tempo would make the cycle 200 s, so only two fit.
+
+**The design.** C = B shifted -1 (inside A, the last stroke of every run of A; the iambic
+cell A, A+C, B 8 times a statement). D = relationship 'unit' (A's rhythm unchanged) with
+duration 'moduli' = source step x min(moduli)/max(moduli) = 5/32 quarter (75 ticks): 8
+against 5; with equal layers the faster way is always the shorter cycle (lcm(1, lo/hi) =
+lo statements of the source). Parity 24,000 ticks = 25 s: A, B, C x5, D x8; shared meter
+25/16 (D's statement), 8 bars. Live Set: transport LoopOn false, LoopStart 0, LoopLength
+50 beats (clip loops kept). Walk seed 3 re-checked over 5 passes: still the first to pass.
+Span residues pinned: {25: 10 residues (exhaustive of 100,000), 64: 32 (local search)};
+closest passes anywhere differ at 6 steps (C), A's 11-20 of 27, B 7-9, D 14-20.
+
+**Engine.** midi.unit_in_quarters / moduli_unit / ticks_per_quarter: the file's resolution
+= TICKS_PER_QUARTER_NOTE x the least factor making every step whole (7 x 5: 5/7 -> 3,360
+PPQ; 11 x 3 -> 5,280; refused past 32,767); every module uses ticks_per_quarter(); check.py
+reads the file's ticks_per_beat and re-derives each unit (expected_unit, check_units).
+accents.grid_modulus: one span modulus per grid, the LCM of what its voices need (a fifth
+voice on A's grid with an 80-step layer took 25 against A's 400 and broke "one weather in
+the files"; latent since dois_42, hidden while both happened to need 32). The 11 x 3 sieve,
+refused while D was A & C, now renders. A 12-step sieve whose complement misses the
+fundamental leaves a voice no table numbers: refused at the wavetables, nothing written.
+
+**Verified.** A and B over dois_53's 20 s: every onset, length and key identical; their
+tables byte for byte (D's table = A's). Serum (pedalboard): every voice's accents climb at
+every walk position (closest: C 0.17, A/D second accent 0.15-0.16 at the walk's foot);
+Live Set states = presets sample for sample; mix peak -7.07 dBFS at 0 dB, so faders +5 dB
+(-2.1 dBFS). New refusals: D the other way round (8/5), a looping set. 150 tests, ~73 s.
+
+**Layout:** dois_53 (never committed) to archive/dois_53, its .venv to the Trash.
+
+---
+
+## `dois_53`: a fixed, lower drum; the walk moves a filter; the tables in semitones (2026-11-08)
+
+The author: build the patch with pitch tracking off on all oscillators and the note as a
+modulation source; "what filter would you use? why do you pitch is up so much?" I
+proposed (accepted, "great"): tracking off, the drums an octave lower (KIT_OCTAVES_UP 5 ->
+4; the five came from the October kit study, "brings 2.6-5.4 strokes a second to 83-173
+Hz", and dois_52's walk added up to 40 semitones), the note to an MG Low 24 (Moog ladder;
+Xfer's most used: MgL24 36 factory presets, LadderEMS 33, LadderMg 31) by key tracking, the
+cutoff an octave above the drum. Then: "make sure that the way that we are creating
+wavetables through fm synthesis meets the conditions that i set earlier, but also is
+consistent with xenakis's approach to pitch ... as well as is being derived from the sieve
+itself ... idiomatic for serum 2 ... update any documentation"; FOR_CHATGPT.md and
+FOR_CLAUDE.md "can be moved to the archive".
+
+**Audit.** Conditions held (few frames, dull to bright, derived, distinct; phase 0, gentle
+FM) and Serum idiom held (2048-sample float frames, clm marker no blending, zero-crossing
+start, one RMS, Tables/sifters/<version>). Not consistent with the semitone pitch: (1) the
+tables read sieve step n as harmonic n (the sieve in hertz); (2) the bound 2P-1 counted
+harmonics; (3) the strike's 13/40 octave (the 40-EDO octave of dois_43).
+
+**Tables (wavetable.py).** A harmonic is the voice's when round(12 log2 h) is a step of its
+sieve; numbers within one period of semitones (or half the bound if the frame cuts it),
+the bound = the last harmonic within two periods (98 for P=40; the frame's 1023 for long
+sieves). Psappha: A 1 2 3 5 6 8 9, B 4 7, C 1 3 4 8 9, D 1 3 8 9. Climbs (all 8 tables
+dull to bright, neighbours 0.51-1.23 octave): A 1/4 1/4 2/7 3/4 8/7 9/4 9/4 9/4; B 4/1 4/1
+7/1 x6 (depth to 83 rad); C and D end on 9/2. B's softest accent is a sine at harmonic 4.
+Bug found by the checker: the last step's target is the last number's own top, and FFT
+rounding failed to meet it, so the writer fell back to another number (dois_50's A ended
+on 36/5 rather than its last number too); both sides now count |brightness - target| <=
+1e-9 as met. Both depth searches go 64 quarter radians at a time to the first crossing
+(identical outputs; the 8x5x3 test 60 s -> 27 s).
+
+**Serum, measured 2026-11-08 (flat test table, 10 Hz, tracking off).** The coarse-pitch mod
+amount is exactly 1.28 semitones a unit (128 over the full amount), not ~1.2: dois_46-52's
+strike fell 416 cents, not 390. MG Low 24 cutoff (its -12 dB point, no resonance) = 8.865
+Hz x 2^(11.185 x value), within 25 cents from 92 to 936 Hz; key tracking moves it
+2^((note - 32.35)/12), ~0.99 octave per octave, also with oscillator tracking off. VELO ->
+cutoff: amount 100 moves the value by 1 (linear in velocity). Osc A goes through filter 1
+by default (factory presets store no routing). Negative FINE exact (dois_52).
+
+**As heard, and the change it forced.** The cutoff an octave above the drum alone
+collapsed A's accents (seven of eight within 0.11 octave, 20 dB quieter); one period above
+the walk's note still merged and inverted the hardest accents low in the walk. Final:
+velocity opens the cutoff by exactly the table's climb (ModSlot6, VELO -> VoiceFilter 0
+param 3, amount = 100 x climb / 11.185), and at the root key it sits FILTER_OCTAVES_UP (1)
+above the table's dullest frame. Accents 2-8 climb at every walk position (A at the walk's
+foot 0.26 0.37 1.31 2.07 2.32 3.55 4.46 5.19; at +38 0.25 ... 5.54); the drums hold their
+pitch at every key (86.38 Hz at keys 41 and 66); the strike starts 13.00 semitones up.
+A first-stroke reading after a patch load is Serum's start-up, not the patch (with a warm-up
+in the same render B climbs 2.02 -> 5.65, D 0.05 -> 5.60). Live Set states = presets
+sample for sample; mix peak -5.19 dBFS at 0 dB, so LIVE_TRACK_GAIN_DB +3 (-2.2 dBFS).
+
+**Roots:** keys now 41 (A, C), 28 (B), 31 (D): the walk's degrees on each drum's nearest
+key, which only steers the filter; a drum below the keyboard starts at key 0 (the 8x5x3
+sieve's D). Strike = d semitones (13). 146 tests, ~88 s.
+
+**Layout:** dois_52 (never committed) to archive/dois_52, its .venv to the Trash;
+FOR_CHATGPT.md (Claude's) and FOR_CLAUDE.md (ChatGPT's) moved from the repo root to
+archive/ at the author's request (the GPT file's move belongs in a [GPT] commit).
+
+---
+
+## `dois_52`: pitch as Xenakis made it, the sieve walked by chance (2026-11-08)
+
+The author liked dois_51's sieve-as-scale but not that pitch "simply" ascended, liked the
+lattice's asymmetry, asked whether the two could combine; I proposed the sieve's notes in
+the lattice's order (A's line 0, 13, 12, 25, 38 ...: 16 rises, 11 falls a pass; no unit
+multiplier maps psappha onto itself, only x1). The author: "all things considered i would
+like the approach to pitch to be consistent with the techniques developed by xenakis".
+
+**Research (2026-11-08):** iannis-xenakis.org (sieve theory, random walk), Besada MTO 28.2
+(2022), Exarchos's thesis (Goldsmiths 2007, ch. 3.5 and 7). Xenakis: sieves are
+outside-time; the in-time order is a separate procedure. Late works: the semitone is the
+unit, sieves span the register and are non-octave (e.g. 17 semitones). Metabolae:
+inversion (negate residues), cyclic transposition (add to residues), "variables", changing
+moduli (new period; Nomos Alpha L(11,13) -> L(13,11)), changing the unit. In time: the
+ascending sieve in polyrhythmic canons (Mists opening, = dois_51), random walks constrained
+to sieve pitches with elastic barriers (Jonchaies, Erikhthon), free interchange of
+neighbouring sieve notes without patterns (late works), stochastic clouds (Mists middle),
+versions of the sieve up and down in succession (Keqrops), permutations of sieve
+tetrachords, cellular automata (Horos). The lattice/multiplier ordering is not his. The
+40-EDO octave of dois_51 (from archive/sifters_orig) is not his either.
+
+**The author chose (AskUserQuestion):** random walk (over "up and down versions" and
+"keep ascending"); semitones (over 30 cents to the octave). An accent-steered walk (up
+when louder than the last stroke) was tried first and stayed in 6 of A's 27 notes, 0-8
+semitones; not offered.
+
+**The rule (`pitch.py`).** Scale: the sieve steps a voice's own notes come from, laid in
+semitones upward from its drum, one period (40), capped by the keyboard above the highest
+drum (`reach`). The drum sits on its nearest MIDI key (A, C 53 = F2 in Ableton; B 40; D
+43); the preset has OCT 0, SEM 0, FINE = the rest (A -18.08; Serum takes negative FINE
+exactly). Order: a walk from the MIDDLE note (from the lowest it leaned upward: over 500
+rolls the last pass sat +5.1 notes above the first, middle +0.2), one note up or down per
+stroke by `random.Random(sha256(f"{PITCH_WALK_SEED} {voice bits}"))`.random() < 0.5,
+reflecting at the ends. A derived voice reads its first source's degree where the source
+sounds at the step its note comes from (shift: s - 13; retrograde: span-1-s; augmentation:
+s/f; others s); otherwise walks its own (B, a complement). D reads A's degree on its own
+drum. PITCH_WALK_SEED = 3: the first of 0, 1, 2 ... in which neither A's nor B's walk
+climbs or falls pass after pass, or spends more than half a pass on the two notes at an
+end (0 climbed and trilled on A's top two notes). Seed 3: A 19 -> 0 -> 16, ends on 12,
+15 of 27 notes (keys 53-73); B 9 of 13 (keys 42-66).
+
+**Verified:** onsets, lengths, velocities = dois_51's; tables byte-identical. Serum: every
+played key within 0.003 cent; Live Set states sample-identical to the presets; mix peak
++0.16 dBFS at 0 dB, so faders back to -2 dB (-1.84 dBFS). check.py: walks recomputed by its
+own implementation; as heard (coin-free): every note on its sieve above its root, walks one
+sieve note at a time from the middle, C = A's degree 13 steps before at all 108, D = A's
+degree at its step; presets: tracking on, no tuning, the root plays the drum, |FINE| <= 50.
+New refusals: a stray tuning file, a drum off its key. 145 tests, ~69 s.
+
+**Known:** the live FM depth is set at the drum, so its index falls as 2^(-n/12) up the
+walk (a ninth at the top); above ~280 Hz the brightest frames lose harmonics past 22 kHz;
+the loop restarts the walk (A 12 -> 19).
+
+**Layout:** dois_51 (never committed) moved to archive/dois_51; its .venv to the Trash.
+
+---
+
+## `dois_51`: the sieve as a scale (2026-11-07)
+
+The author noticed pitch was gone and asked why and when (answer: `dois_47`, 2026-10-20,
+the author's "One starting point" choice, because through the velocity-only presets the
+lattice and canon sets were sample-identical to the static set and the form repeated).
+Then: "is the lattice approach the best approach to pitch?" My view: no. It came from the
+period's moduli, not the sieve (13 = 8 + 5, the same for any 8 x 5 sieve, and only for two
+moduli); in semitones every step of A's line leapt 13-27 semitones (measured, mean 17.3)
+and A and C met in unison at all 80 meetings. Recommended instead: the sieve as a scale,
+Xenakis's own use and the original `archive/sifters_orig` tuning.scl (27 degrees of 40-EDO
+where the sieve is on). Author: "id like to do what you are suggesting and then listen to
+the result".
+
+**The rule (`pitch.py`).** Each voice's octave is cut into the period P of the sieve it
+descends from (first sources); key = source_step mod P (dois_46's source_step: a shift
+reads back by its distance, retrograde reflects, augmentation divides, others keep the
+step). Key 0 is the voice's drum (attack rate x 32, unchanged), key n is n x
+PITCH_PERIOD_CENTS/P cents up (1200, the one chosen constant; 30 cents a step). So A plays
+its 27 steps, B the 13 A lacks, C A's line 13 steps later (meetings always 13 steps apart:
+52 at 390 cents ~5/4, 28 at 810 ~8/5 where the octave wraps), D the 20 steps of A and C.
+Every voice climbs its scale once a period (5 s; D 6.7 s). Refused before writing: a period
+over 128 steps, a non-positive PITCH_PERIOD_CENTS.
+
+**Serum, measured 2026-11-07 (pedalboard, 2.1.5).** With kParamPitchTrack 1.0 and the patch
+carrying `tuningName` + `tuningData` (the .tun bytes, as Serum saves a loaded file), key k
+plays the tuning's key k (cents above 8.1758 Hz) moved by OCT/SEM/FINE: so a .tun with key
+k at 30k cents puts key 0 exactly where tracking off put the drum. Serum reads [Exact
+Tuning] (a file whose [Tuning] said 100 c/key and [Exact Tuning] 30 played 30). Every key
+each voice plays, through the written presets: within 0.003 cent. Live Set states play
+sample-identically to the presets. Mix peak +0.48 dBFS at 0 dB (dois_50: +0.04; different
+keys ring over each other), so LIVE_TRACK_GAIN_DB -2.5 (peak -2.02 dBFS).
+
+**Kept:** dois_50's tables byte for byte; every note's onset, length and velocity (keys
+only changed). Snapshot tests put each voice back on its old key (36-39) before comparing.
+TAGS gain Serum's own 'Custom-Tuning'. The live FM depth is set at key 0; FM swings in
+hertz, so index halves at the octave (documented, not compensated).
+
+**Checks.** check.py: each note's key by a recursion of its own (`scale_keys`); the
+relationships as heard between tracks (A's key set = its sieve; C's key at every one of its
+108 notes = A's key 13 steps earlier; D = A's key at the same step); each preset's tuning
+parsed key by key and tracking on in both oscillators. New refusals in tests: tracking off
+in the modulator, a tuning off by one step. 144 tests, ~64 s; pyflakes clean. Augmentation,
+retrograde and union fifth voices and the 7 x 5 and 8 x 5 x 3 sieves render with the scale
+(120 steps of 10 cents).
+
+**Layout:** `dois_50` moved to `archive/dois_50` (git mv; its .venv to the Trash).
+
+---
+
+## `dois_50`: few frames, dull to bright; phase and FM from Serum measured (2026-11-07)
 
 The author, after an account of how Serum handles wavetables (guide pp. 38-58, 274-303,
 319-321, 346-347, re-read): "lets do what you suggest, but i do like what serum is saying
@@ -1909,7 +2164,7 @@ GPT's `VELOCITY_POLICY = 'shared_rarity'` makes the docstring's claim actually t
 
 ---
 
-## `FOR_CHATGPT.md` (repo root, 2026-09-16)
+## `FOR_CHATGPT.md` (repo root, 2026-09-16; in `archive/` since 2026-11-08)
 
 A review of `dois_13(gpt)` written to be handed to ChatGPT directly, so it can act on the
 findings without this conversation. Nine sections: what it got right and how that was
