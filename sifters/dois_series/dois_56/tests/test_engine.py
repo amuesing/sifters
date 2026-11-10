@@ -1,0 +1,652 @@
+"""Tests for the engine: the piece as it was, and nothing tied to one sieve.
+
+Two contracts:
+  1. the MIDI is note-for-note the drumrack version, dois_23;
+  2. a DIFFERENT sieve works. Each such test copies the project to a temporary folder,
+     edits config.py there and runs it, which is exactly what you would do yourself.
+
+Nothing here touches mid/.
+"""
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import mido
+
+PROJECT = Path(__file__).resolve().parents[1]
+BASELINE = json.loads((PROJECT / 'tests/fixtures/dois_23_baseline.json').read_text())
+PSAPPHA = "'(8@0|8@1|8@7)&(5@1|5@3)|((8@0|8@1|8@2)&5@0)|((8@5|8@6)&(5@2|5@3|5@4))'"
+# Both settings default to None, so these must match a None assignment as well as a
+# written-out one. Until dois_31 they matched only the latter, `re.sub` returned the
+# text unchanged, and every override below silently ran the default config instead.
+WEATHER = re.compile(r"^WEATHER = (?:None|\{.*?\n\})", re.S | re.M)
+SPAN = re.compile(r"^SPAN_RESIDUES = (?:None|\{[^\n]*\})", re.M)
+LIVE_PROJECT = re.compile(r"^LIVE_PROJECT = .*$", re.M)
+
+
+OUTPUTS = ('mid', 'wavetables', 'presets', 'live')
+
+
+def rendered(root):
+    """Every rendered file, as {'folder/name': bytes}."""
+    return {f"{kind}/{p.name}": p.read_bytes() for kind in OUTPUTS
+            for p in sorted((Path(root) / kind).glob('*')) if p.is_file()}
+
+
+def notes(path):
+    tracks = []
+    for track in mido.MidiFile(path).tracks:
+        t, sounding, out = 0, {}, []
+        for msg in track:
+            t += msg.time
+            if msg.type == 'note_on' and msg.velocity > 0:
+                sounding[(msg.channel, msg.note)] = (t, msg.velocity)
+            elif msg.type in ('note_on', 'note_off') and (msg.channel, msg.note) in sounding:
+                onset, vel = sounding.pop((msg.channel, msg.note))
+                out.append((onset, t - onset, msg.note, vel, msg.channel))
+        tracks.append(sorted(out))
+    return tracks
+
+
+def voice_track(path, voice):
+    """One voice's notes from a set's file, found by its track's name."""
+    names = [next((m.name for m in track if m.type == 'track_name'), None)
+             for track in mido.MidiFile(path).tracks]
+    return notes(path)[names.index(voice)]
+
+
+# The snapshots in fixtures/ were taken when every set also had a file per voice and a
+# one-track ensemble, copies of the four-track file then named `static_arrangement.mid`
+# (and a pitched `lattice_` set, retired in dois_47). Today that file is `<title>.mid`;
+# these compare it with its snapshot.
+SNAPSHOT = 'static_arrangement.mid'
+# Until dois_51 every voice sat on one key, C1 upward; the snapshots were taken then. Since
+# dois_51 each plays its sieve as a scale (since dois_52 walked by chance, as Xenakis did:
+# ScaleFromTheSieve below) and nothing else about a note moved, so these compare today's
+# notes on those keys: every onset, length, velocity and channel is still held to it.
+SNAPSHOT_KEYS = (36, 37, 38, 39)
+# Since dois_54 C and D are other voices (Psappha's third line, and the sieve on the unit
+# its moduli give) and the cycle is 25 s, not 20: the snapshots hold A and B, the voices
+# that kept their rhythm, over the 19,200 ticks the snapshots span.
+SNAPSHOT_TRACKS, SNAPSHOT_TICKS = 2, 19200
+
+
+def on_snapshot_keys(tracks):
+    return [[(o, d, SNAPSHOT_KEYS[i], v, c) for o, d, _, v, c in track if o < SNAPSHOT_TICKS]
+            for i, track in enumerate(tracks[:SNAPSHOT_TRACKS])]
+
+
+def snapshot(name):
+    """A fixture's static file, keyed as it was named then: A's and B's tracks."""
+    data = json.loads((PROJECT / 'tests/fixtures' / name).read_text())
+    return {SNAPSHOT: data[SNAPSHOT][:SNAPSHOT_TRACKS]}
+
+
+def without_velocity(notes_by_file):
+    """Onset, length, key and channel: since dois_54's longer cycle every voice has new
+    span accents, so velocities are held to the rule (test_requirements), not to a file."""
+    return {k: [[[n[0], n[1], n[2], n[4]] for n in tr] for tr in v] for k, v in notes_by_file.items()}
+
+
+def set_notes(root):
+    """Today's file, keyed as the snapshots name it, as JSON lists."""
+    return json.loads(json.dumps(
+        {SNAPSHOT: on_snapshot_keys(notes(Path(root) / 'mid' / 'dois_56.mid'))}))
+
+
+def run(cwd, *args):
+    return subprocess.run([sys.executable, '-B', 'compose.py', *args],
+                          cwd=cwd, capture_output=True, text=True)
+
+
+def project_copy(tmp, sieve=None, weather=None, span=None):
+    """A working copy of the project with config.py edited, as a user would edit it.
+
+    Every edit is read back out of the written file before the copy is handed over. A
+    `re.sub` that matches nothing returns its input unchanged and raises nothing, so an
+    override that stops matching turns the test that asked for it into a second run of
+    the default config — passing, and testing something else. That is what happened
+    between dois_27, where both settings became None, and dois_31.
+    """
+    root = Path(tmp) / 'copy'
+    shutil.copytree(PROJECT, root, ignore=shutil.ignore_patterns(*OUTPUTS, '__pycache__', '.venv',
+                                                                 '.staging-*'))
+    (root / 'mid').mkdir()
+    text = (root / 'config.py').read_text()
+    if sieve:
+        start = text.index(PSAPPHA)
+        end = text.index("',\n", text.index("'|8@3", start)) + 1
+        text = text[:start] + repr(sieve) + text[end:]
+    if weather:
+        text = WEATHER.sub('WEATHER = ' + repr(weather), text, count=1)
+    if span:
+        text = SPAN.sub(f'SPAN_RESIDUES = {span!r}', text, count=1)
+    elif sieve:
+        # config pins the residues the search derives for the PSAPPHA sieve. Another
+        # sieve has its own span modulus, so those residues are not its to use: put the
+        # setting back to None and let this copy derive its own.
+        text = SPAN.sub('SPAN_RESIDUES = None', text, count=1)
+    # A copy never reaches the author's Ableton project folder, whatever a test runs.
+    text, found = LIVE_PROJECT.subn('LIVE_PROJECT = None', text, count=1)
+    if not found:
+        raise AssertionError('config.py has no LIVE_PROJECT line to switch off')
+    (root / 'config.py').write_text(text)
+
+    written = {}
+    exec(compile(text, 'config.py', 'exec'), {'__file__': str(root / 'config.py')}, written)
+    if sieve and not span and written['SPAN_RESIDUES'] is not None:
+        raise AssertionError('a sieve override must leave the residues to be derived')
+    for name, asked in (('WEATHER', weather), ('SPAN_RESIDUES', span)):
+        if asked is not None and written[name] != asked:
+            raise AssertionError(f'{name} was not applied: config says {written[name]!r}, '
+                                 f'the test asked for {asked!r}')
+    if sieve and written['INSTRUMENT_CONFIGS'][0]['sieve'] != sieve:
+        raise AssertionError('the sieve was not applied')
+    return root
+
+
+class SameResult(unittest.TestCase):
+
+    def test_the_midi_keeps_the_drumrack_rhythm(self):
+        """Velocity now comes from the derived weather, and pitch from the scale since
+        dois_51, so onsets, lengths and channels are compared: A's and B's, the voices
+        that kept their rhythm in dois_54."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = project_copy(tmp)
+            self.assertEqual(run(root).returncode, 0)
+            # dois_23's four-track file, then named `_arrangement`, is today's set file.
+            fresh = on_snapshot_keys(notes(root / 'mid' / 'dois_56.mid'))
+            prior = [[tuple(n) for n in tr]
+                     for tr in BASELINE['arrangement']['tracks'][:SNAPSHOT_TRACKS]]
+            self.assertEqual([[(o, d, p, c) for o, d, p, _, c in tr] for tr in fresh],
+                             [[(o, d, p, c) for o, d, p, _, c in tr] for tr in prior])
+
+    def test_the_weather_is_derived_from_the_sieve(self):
+        """One accent per modulus, on the residues the sieve favours."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = project_copy(tmp)
+            result = run(root)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('Weather (derived from the sieve): '
+                          'mod8 = 8@1|8@3|8@4|8@5, mod5 = 5@1|5@3', result.stdout)
+            # mod-5 comes out as the hand-written accent of every earlier version.
+            # The residues are pinned in config from dois_34 (see test_derivation.py),
+            # so what this asserts is the report, which is printed either way.
+            self.assertIn('every voice at its ceiling', result.stdout)
+            self.assertIn('differ at 6 steps', result.stdout)
+
+    def test_every_voice_uses_every_velocity_state_it_can(self):
+        """All states used, as far as each voice's rhythm allows. Evenness is not asked.
+
+        B only lands on three of the four weather combinations, so two of the eight
+        states can never sound in it; its ceiling is six, and it must reach six.
+        """
+        ceilings = {'A': 8, 'B': 8, 'C': 8, 'D': 8}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = project_copy(tmp)
+            result = run(root)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            for voice, ceiling in ceilings.items():
+                track = voice_track(root / 'mid' / 'dois_56.mid', voice)
+                used = {v for _, _, _, v, _ in track}
+                self.assertEqual(len(used), ceiling, f'{voice} used {sorted(used)}')
+            self.assertIn('A 8/8, B 8/8, C 8/8, D 8/8', result.stdout)
+            # 4 in dois_30, when the search stopped at four residues below 16; 6 once
+            # dois_34 let it use five below the span accent's own modulus; 8 once dois_42
+            # filled every block halfway; 6 again in dois_54, whose five passes (not four)
+            # leave each pair fewer steps to differ at: the closest are C's, 13 attacks.
+            self.assertIn('differ at 6 steps', result.stdout)
+
+    def test_the_passes_are_made_as_different_as_the_residues_allow(self):
+        """Distinct is not enough — the span accent should distinguish them strongly.
+
+        dois_28 took the first qualifying residue set by number order and left two of
+        B's passes differing at a single step out of forty. dois_30 onward maximises the
+        weakest pair; dois_42 fills every block halfway, which maximises the total, and
+        then maximises every pair from the weakest up. Per voice, measured in dois_54
+        (five passes of A, B and C, eight of D): A 11-20 of its 27 attacks, B 7-9 of 13,
+        C 6-11 of 13, D 14-20 of 27.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            root = project_copy(tmp)
+            result = run(root)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            units = {'A': 120, 'B': 120, 'C': 120, 'D': 75}
+            for voice, unit in units.items():
+                track = voice_track(root / 'mid' / 'dois_56.mid', voice)
+                at = {o // unit: v for o, _, _, v, _ in track}
+                span = max(at) + 1
+                passes = [[at.get(i + 40 * p, 0) for i in range(40)]
+                          for p in range((span + 39) // 40)]
+                weakest = min(sum(1 for a, b in zip(x, y) if a != b)
+                              for i, x in enumerate(passes) for y in passes[i + 1:])
+                floor = {'A': 11, 'B': 7, 'C': 6, 'D': 14}[voice]
+                self.assertGreaterEqual(weakest, floor, f'{voice} passes are too alike')
+
+    def test_three_different_sieves_derive_everything(self):
+        """Nothing hand-written: each sieve finds its own weather, residues, meter and
+        D's unit (its smallest modulus over its largest: 5/7 of a sixteenth for 7 x 5, at
+        seven times the resolution). C is B one step early whatever the sieve. The 11 x 3
+        sieve, refused while D was A & C (too sparse for every voice to get the whole
+        profile), renders since dois_54, where D is the sieve itself.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            root = project_copy(tmp, sieve='(7@0|7@1|7@3)&(5@0|5@2|5@3)|7@5|5@1')
+            result = run(root)
+            self.assertEqual(result.returncode, 0, result.stdout[-1500:] + result.stderr)
+            self.assertIn('mod7 = 7@0|7@2|7@5, mod5 = 5@0|5@1', result.stdout)
+            self.assertIn('25/16', result.stdout)
+            self.assertIn('units, in quarter notes at 3360 ticks each: A 1/4, B 1/4, C 1/4, D 5/28',
+                          result.stdout)
+            self.assertIn('every voice at its ceiling', result.stdout)
+            self.assertIn('8 FM frames, dull to bright', result.stdout)
+            self.assertEqual(len(list((root / 'mid').glob('*.mid'))), 1)
+            self.assertEqual(mido.MidiFile(root / 'mid' / 'dois_56.mid').ticks_per_beat, 3360)
+            b = voice_track(root / 'mid' / 'dois_56.mid', 'B')
+            c = voice_track(root / 'mid' / 'dois_56.mid', 'C')
+            b_steps = {o // 840 % 35 for o, *_ in b}
+            c_steps = {o // 840 % 35 for o, *_ in c}
+            self.assertEqual(c_steps, {(n - 1) % 35 for n in b_steps})       # one step early
+        with tempfile.TemporaryDirectory() as tmp:
+            root = project_copy(tmp, sieve='(11@0|11@2|11@5|11@7)&(3@1|3@2)|11@9')
+            result = run(root)
+            self.assertEqual(result.returncode, 0, result.stdout[-1500:] + result.stderr)
+            self.assertIn('restated 11x to reach parity', result.stdout)      # D, 11 against 3
+            self.assertIn('All checks passed', result.stdout)
+
+
+
+class ScaleFromTheSieve(unittest.TestCase):
+    """dois_52, after Xenakis: the sieve is the scale, in semitones upward from each drum,
+    and a random walk orders it, a neighbouring note of the sieve at each stroke (pitch.py).
+    A starts from key 41 (its drum 86.4 Hz since dois_53), B and C from 28, D from 49 (its
+    drum 138.2 Hz, its strokes faster since dois_54); the presets play the keys as the
+    filter's cutoff, not as pitch. C plays B's walk a stroke early; D walks A's notes by a
+    chance of its own (since dois_56: reading A's walk stroke by stroke, as dois_54 and 55
+    did, wrapped after A's 135 strokes, so D's passes 6, 7 and 8 repeated 1, 2 and 3)."""
+
+    ROOT = {'A': 41, 'B': 28, 'C': 28, 'D': 49}
+    UNIT = {'A': 120, 'B': 120, 'C': 120, 'D': 75}
+    A = [0, 1, 3, 4, 6, 8, 10, 11, 12, 13, 14, 16, 17, 19, 20, 22, 23, 25, 27, 28, 29, 31,
+         33, 35, 36, 37, 38]
+    B = [2, 5, 7, 9, 15, 18, 21, 24, 26, 30, 32, 34, 39]
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.root = project_copy(cls.tmp.name)
+        result = run(cls.root)
+        assert result.returncode == 0, result.stdout[-2000:] + result.stderr
+        cls.stdout = result.stdout
+        cls.tracks = {v: voice_track(cls.root / 'mid' / 'dois_56.mid', v) for v in 'ABCD'}
+        cls.plays = {v: {o // cls.UNIT[v]: p - cls.ROOT[v] for o, _, p, _, _ in cls.tracks[v]}
+                     for v in 'ABCD'}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def walks(self, voice, scale):
+        line = [self.plays[voice][s] for s in sorted(self.plays[voice])]
+        self.assertTrue(set(line) <= set(scale), voice)                 # only its sieve
+        places = [scale.index(d) for d in line]
+        self.assertEqual(places[0], (len(scale) - 1) // 2, voice)       # from the middle
+        self.assertTrue(all(abs(b - a) == 1 for a, b in zip(places, places[1:])), voice)
+        return line
+
+    def test_a_walks_its_own_sieve_a_neighbour_at_a_time(self):
+        line = self.walks('A', self.A)
+        self.assertEqual(line[0], 19)
+        self.assertEqual(len(set(line)), 15)                             # seed 3 reaches 15
+        passes = [tuple(line[i:i + 27]) for i in range(0, 135, 27)]
+        self.assertEqual(len(set(passes)), 5)                            # every pass its own
+
+    def test_b_walks_the_notes_a_leaves_out(self):
+        line = self.walks('B', self.B)
+        self.assertEqual(line[0], 21)
+
+    def test_c_plays_bs_walk_a_stroke_early(self):
+        b, c = self.plays['B'], self.plays['C']
+        self.assertEqual(len(c), 65)
+        self.assertTrue(all(degree == b[(step + 1) % 200] for step, degree in c.items()))
+
+    def test_c_strikes_the_last_stroke_of_every_run_of_a(self):
+        """Psappha's B3: the complement one pulse early lands inside the sieve, on the
+        stroke after which the complement takes over."""
+        a, c = set(self.plays['A']), set(self.plays['C'])
+        self.assertTrue(c <= a)
+        self.assertEqual(c, {s for s in a if (s + 1) % 200 not in a})
+
+    def test_d_walks_as_notes_by_a_chance_of_its_own(self):
+        line = self.walks('D', self.A)                                   # A's 27 notes
+        self.assertEqual(len(line), 216)                                 # 27 strokes x 8
+        a = [self.plays['A'][s] for s in sorted(self.plays['A'])]
+        self.assertNotEqual(line[:135], a)                               # not A's walk
+        passes = [tuple(line[i:i + 27]) for i in range(0, 216, 27)]
+        self.assertEqual(len(set(passes)), 8)                            # no pass repeats
+
+    def test_the_notes_are_ordinary_semitones_above_each_drum(self):
+        self.assertEqual({p for _, _, p, _, _ in self.tracks['A']} - set(range(41, 80)), set())
+        self.assertEqual(min(p for _, _, p, _, _ in self.tracks['A']), 41)  # it reaches the drum
+
+    def test_the_render_says_what_the_scale_is(self):
+        self.assertIn('the sieve in semitones from each drum, 40 of them', self.stdout)
+        self.assertIn('walked by chance (seed 3)', self.stdout)
+        self.assertIn("C B's degree at the step it comes from (65 notes)", self.stdout)
+        self.assertIn("D walks 27 notes from key 49", self.stdout)
+
+    def test_another_seed_is_another_walk_and_nothing_else(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = project_copy(tmp)
+            text = (root / 'config.py').read_text()
+            self.assertIn('PITCH_WALK_SEED = 3', text)
+            (root / 'config.py').write_text(text.replace('PITCH_WALK_SEED = 3',
+                                                         'PITCH_WALK_SEED = 18'))
+            result = run(root)
+            self.assertEqual(result.returncode, 0, result.stdout[-2000:] + result.stderr)
+            other = voice_track(root / 'mid' / 'dois_56.mid', 'A')
+            self.assertNotEqual([p for _, _, p, _, _ in other],
+                                [p for _, _, p, _, _ in self.tracks['A']])
+            self.assertEqual([(o, d, v) for o, d, _, v, _ in other],
+                             [(o, d, v) for o, d, _, v, _ in self.tracks['A']])
+
+    def test_drums_too_high_for_a_scale_are_refused(self):
+        sys.path.insert(0, str(PROJECT))
+        import pitch
+        with self.assertRaises(ValueError) as caught:
+            pitch.check_scale({'A': 40, 'B': 40, 'C': 40, 'D': 40},
+                              {'A': 127, 'B': 40, 'C': 127, 'D': 43})
+        self.assertIn('the drums sit too high', str(caught.exception))
+
+
+class AnotherSieve(unittest.TestCase):
+
+    def test_a_different_sieve_renders_and_verifies(self):
+        """Moduli 7 and 5 instead of 8 and 5: different period, parity and meter."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = project_copy(tmp,
+                                sieve='(7@0|7@1|7@3)&(5@0|5@2|5@3)|7@5|5@1',
+                                weather={'w5': '5@0|5@2|5@3', 'w7': '7@0|7@1|7@3'})
+            result = run(root)
+            self.assertEqual(result.returncode, 0, result.stdout[-2500:] + result.stderr)
+            self.assertIn('All checks passed', result.stdout)
+            self.assertIn('P = LCM = 147000', result.stdout)     # its own parity, 21.9 s
+            self.assertIn('25/16', result.stdout)                # its own meter
+            self.assertEqual(len(list((root / 'mid').glob('*.mid'))), 1)
+
+    def test_a_sieve_that_cannot_have_distinct_passes_is_refused_with_the_count(self):
+        """The refusal must PROVE it, not report a search that found nothing.
+
+        A has one attack in its 12-step layer and must restate it three times to reach
+        parity (D, the same rhythm 4 against 3, four). Static weather marks that attack identically every pass, so only the
+        binary span accent varies: two possible passes, three needed. ChatGPT's count,
+        FOR_CLAUDE.md 2026-09-30. Up to dois_31 this said "no residues found", which
+        does not distinguish a sieve that cannot work from a search that gave up.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            root = project_copy(tmp, sieve='4@0&3@0',
+                                weather={'w3': '3@0', 'w4': '4@0|4@1'})
+            result = run(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('no residue set can change that', result.stderr)
+            self.assertIn('A: 1 attack(s) in a 12-step layer, restated 3x', result.stderr)
+            self.assertIn('D: 1 attack(s) in a 12-step layer, restated 4x', result.stderr)
+            self.assertIn('2**1 = 2', result.stderr)
+            self.assertIn('First parity itself is fine', result.stderr)   # not (1)
+            self.assertIn('COUNT, not a failed search', result.stderr)    # not (3)
+            self.assertIn('Principle IV', result.stderr)
+            self.assertEqual(list((root / 'mid').glob('*.mid')), [])
+
+    def test_a_sieve_in_three_moduli_renders(self):
+        """Refused until dois_46, whose pitch lattice needed exactly two moduli. 8, 5 and 3
+        are pairwise coprime, so the lattice diagonal exists (79 mod 120) for C's shift
+        and the strike."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = project_copy(tmp, sieve='(8@0|8@1)&(5@1|5@3)|3@0')
+            result = run(root)
+            self.assertEqual(result.returncode, 0, result.stdout[-2500:] + result.stderr)
+            self.assertIn('mod8 = 8@0|8@2|8@3|8@4, mod5 = 5@0|5@1, mod3 = 3@1', result.stdout)
+            self.assertIn('All checks passed', result.stdout)
+            self.assertIn('16 FM frames, dull to bright', result.stdout)
+            self.assertIn('neighbours', result.stdout)
+            self.assertEqual(len(rendered(root)), 14)
+
+    def test_a_walk_that_cannot_be_rolled_stops_before_anything_is_written(self):
+        """The scale is checked before the first file is written, so a bad setting leaves
+        the last render as it was."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = project_copy(tmp)
+            self.assertEqual(run(root).returncode, 0)
+            before = rendered(root)
+            self.assertEqual(len(before), 14)      # 1 MIDI, 8 wavetables, 4 presets, 1 Live Set
+            text = (root / 'config.py').read_text()
+            self.assertIn('PITCH_WALK_SEED = 3', text)
+            (root / 'config.py').write_text(text.replace('PITCH_WALK_SEED = 3',
+                                                         'PITCH_WALK_SEED = 3.5'))
+            result = run(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('PITCH_WALK_SEED must be a whole number, got 3.5', result.stderr)
+            self.assertNotIn('Saved', result.stdout)
+            self.assertEqual(before, rendered(root))
+
+    def test_suggest_span_reports_without_writing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = project_copy(tmp)
+            result = run(root, '--suggest-span')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('every pass distinct', result.stdout)
+            self.assertEqual(list((root / 'mid').glob('*.mid')), [])
+
+
+class OneDerivedNumber(unittest.TestCase):
+    """dois_41: the lattice's diagonal, derived once, drives the canon and the drums' strike
+    (and, until dois_49's FM frames, the wavetables' frame order)."""
+
+    def setUp(self):
+        sys.path.insert(0, str(PROJECT))
+        self.addCleanup(sys.path.remove, str(PROJECT))
+        import config
+        import sieve
+        self.config, self.sieve = config, sieve
+
+    def test_the_diagonal_is_the_sum_of_the_exchanged_moduli(self):
+        self.assertEqual(self.sieve.diagonal([8, 5]), 13)
+        self.assertEqual(self.sieve.diagonal([7, 5]), 12)
+        self.assertEqual(self.sieve.diagonal([3, 5, 7]), 71)     # 35 + 21 + 15
+        self.assertIsNone(self.sieve.diagonal([4, 6]))            # no lattice
+
+    def test_the_diagonal_is_what_the_lattice_multiplies_by(self):
+        """sum((P/m)(n mod m)) == d*n mod P, for every n: the definition, checked."""
+        for moduli in ([8, 5], [7, 5], [3, 5, 7], [11, 3]):
+            period = 1
+            for m in moduli:
+                period *= m
+            d = self.sieve.diagonal(moduli)
+            for n in range(period):
+                self.assertEqual(sum((period // m) * (n % m) for m in moduli) % period,
+                                 (d * n) % period, (moduli, n))
+
+    def test_c_is_the_complement_one_step_early(self):
+        """Psappha's B3. Until dois_53 C was A shifted by the diagonal, which a shift can
+        still ask for; the diagonal now sets the drums' strike."""
+        configs = self.config.INSTRUMENT_CONFIGS
+        c = next(cfg for cfg in configs if cfg['name'] == 'C')
+        self.assertEqual((c['derives_from'], c['relationship'], c['shift_amount']), ('B', 'shift', -1))
+        self.assertEqual(self.sieve.shift_amount(c, configs), -1)
+        self.assertEqual(self.sieve.shift_amount(dict(c, shift_amount='diagonal'), configs), 13)
+
+    def test_d_takes_its_unit_from_the_moduli(self):
+        """The smallest modulus over the largest: 5/8 of A's sixteenth, 75 ticks, so 8 of
+        D's steps sound in the time of 5 of A's and the cycle is 25 s."""
+        import midi
+        from fractions import Fraction
+        d = next(cfg for cfg in self.config.INSTRUMENT_CONFIGS if cfg['name'] == 'D')
+        self.assertEqual((d['relationship'], d['duration']), ('unit', 'moduli'))
+        self.assertEqual(midi.unit_in_quarters(d), Fraction(5, 32))
+        self.assertEqual(midi.ticks_per_quarter(), 480)
+        self.assertEqual(midi.get_step_ticks(d), 75)
+
+    def test_moduli_need_a_source_and_two_moduli(self):
+        import midi
+        with self.assertRaises(ValueError) as caught:
+            midi.unit_in_quarters({'name': 'X', 'sieve': '8@0|5@1', 'duration': 'moduli'})
+        self.assertIn("needs 'derives_from'", str(caught.exception))
+
+    def test_augmentation_spaces_attacks_rather_than_repeating_them(self):
+        """dois_40's augmentation was np.repeat: [1,0,1,1] by 2 gave six attacks, not three."""
+        import numpy as np
+        stretched = self.sieve.stretch_binary(np.array([1, 0, 1, 1]), 2)
+        self.assertEqual(stretched.tolist(), [1, 0, 0, 0, 1, 0, 1, 0])
+        self.assertEqual(int(stretched.sum()), 3)
+
+
+class TheCheckerHoldsTheUnits(unittest.TestCase):
+    """A writer that set D on the other way round of the moduli (8/5 of a sixteenth, the
+    40 s cycle) must be refused by the check's own reckoning of the unit, with nothing
+    moved."""
+
+    SCRIPT = '''
+import io, contextlib, sys
+from fractions import Fraction
+import midi, compose
+midi.moduli_unit = lambda cfg: Fraction(1, 4) * Fraction(8, 5)
+out = io.StringIO()
+with contextlib.redirect_stdout(out):
+    try:
+        compose.main()
+    except SystemExit:
+        pass
+text = out.getvalue()
+sys.exit(0 if 'MIDI FAILED' in text and 'D: steps of 2/5 quarter note, config gives 5/32' in text
+         else 'a wrong unit passed verification')
+'''
+
+    def test_d_on_the_wrong_unit_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = project_copy(tmp)
+            result = subprocess.run([sys.executable, '-B', '-c', self.SCRIPT], cwd=root,
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout[-2000:] + result.stderr)
+            self.assertEqual(rendered(root), {})
+
+
+def with_fifth_voice(root, voice, residues=None):
+    """Add a voice E to a copy's config, its span residues left to the search (a fraction
+    of a second for most), or pinned as found by it where the search is long."""
+    path = Path(root) / 'config.py'
+    text = path.read_text()
+    marker = "]\n\n# PITCH,"
+    setting = f'SPAN_RESIDUES = {residues!r}'
+    edited = SPAN.sub(setting, text.replace(marker, f"    {voice!r},\n{marker}", 1), count=1)
+    assert repr(voice) in edited and f'\n{setting}\n' in edited, "config edit missed"
+    path.write_text(edited)
+    return root
+
+
+class EveryRelationshipRenders(unittest.TestCase):
+    """Each relationship sieve.RELATIONSHIPS offers, rendered end to end as a fifth voice.
+    Until dois_48 only complement, shift and intersection were; augmentation crashed."""
+
+    def render(self, relationship, residues=None, **extra):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = with_fifth_voice(project_copy(tmp), {
+                'name': 'E', 'relationship': relationship, 'duration': 'Sixteenth Note',
+                'derives_from': ['A', 'C'] if relationship == 'union' else 'A', **extra},
+                residues)
+            result = run(root)
+            self.assertEqual(result.returncode, 0, result.stderr[-2000:])
+            self.assertIn('All checks passed.', result.stdout)
+            # A fifth voice gets a fifth track in the Live Set, a copy with ids of its own.
+            self.assertIn('Live Set verified', result.stdout)
+            self.assertIn('dois_56.als: 5 tracks (A, B, C, D, E)', result.stdout)
+            return voice_track(Path(root) / 'mid' / 'dois_56.mid', 'E')
+
+    def test_augmentation(self):
+        # E's 80-step layer makes the cycle 50 s, and the search over modulus 400 about 50 s
+        # too, so its answer is pinned here, as config pins the piece's (one modulus per
+        # grid since dois_54: A, B, C and E share 400; D's eighteen restatements take 128).
+        e = self.render('augmentation', {
+            400: (2, 6, 28, 41, 45, 98, 100, 124, 141, 167, 177, 209, 214, 248, 255, 303, 304,
+                  345, 346),
+            128: (0, 1, 2, 3, 4, 5, 6, 7, 11, 13, 14, 16, 17, 18, 21, 22, 26, 28, 29, 31, 33, 35,
+                  36, 37, 38, 39, 41, 44, 48, 50, 51, 53, 55, 56, 60, 61, 65, 66, 70, 71, 78, 80,
+                  81, 83, 84, 86, 90, 91, 95, 97, 98, 103, 104, 107, 112, 116, 118, 119, 120, 121,
+                  122, 123, 124, 125)}, factor=2)
+        self.assertTrue(all(onset % 240 == 0 for onset, *_ in e), "attacks a step apart")
+
+    def test_retrograde(self):
+        self.assertTrue(self.render('retrograde'))
+
+    def test_union(self):
+        self.assertTrue(self.render('union'))
+
+
+class TheCommandLine(unittest.TestCase):
+
+    def test_a_name_without_dashes_is_refused_and_nothing_written(self):
+        """`compose.py install-serum` once rendered, said nothing, and installed nothing."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = project_copy(tmp)
+            result = run(root, 'install-serum')
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("did you mean '--install-serum'?", result.stderr)
+            self.assertEqual(rendered(root), {})
+
+    def test_a_config_mistake_is_told_as_a_message_not_a_traceback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = project_copy(tmp)
+            config = root / 'config.py'
+            text = config.read_text()
+            config.write_text(text.replace("'duration': 'Sixteenth Note'", "'duration': 'Sixteeth Note'", 1))
+            result = run(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn('Traceback', result.stderr)
+            self.assertIn("compose.py refused: voice 'A': unknown duration 'Sixteeth Note'",
+                          result.stderr)
+            self.assertEqual(rendered(root), {})
+
+    def test_the_stamp_covers_serum_s_init_patch(self):
+        """Every preset is built on serum_init.json; dois_47's stamp did not see it change."""
+        def stamp(root):
+            return subprocess.run([sys.executable, '-B', '-c',
+                                   'import compose; print(compose.config_fingerprint())'],
+                                  cwd=root, capture_output=True, text=True, check=True).stdout
+        with tempfile.TemporaryDirectory() as one, tempfile.TemporaryDirectory() as two:
+            first, second = project_copy(one), project_copy(two)
+            init = second / 'serum_init.json'
+            patch = json.loads(init.read_text())
+            patch['Global0']['plainParams']['kParamMasterVolume'] = 0.123
+            init.write_text(json.dumps(patch))
+            self.assertNotEqual(stamp(first), stamp(second))
+
+    def test_an_unknown_option_is_refused_and_nothing_written(self):
+        """`--install` is the studies' spelling; here it once rendered and installed nothing."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = project_copy(tmp)
+            result = run(root, '--install')
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("unknown option(s) ['--install']", result.stderr)
+            self.assertEqual(rendered(root), {})
+
+    def test_the_same_piece_renders_the_same_bytes_in_any_folder(self):
+        """The provenance stamp hashes settings, code and libraries, never the folder."""
+        with tempfile.TemporaryDirectory() as one, tempfile.TemporaryDirectory() as two:
+            first, second = project_copy(one), project_copy(Path(two) / 'elsewhere')
+            self.assertEqual(run(first).returncode, 0)
+            self.assertEqual(run(second).returncode, 0)
+            self.assertEqual(rendered(first), rendered(second))
+
+    def test_a_render_ends_with_what_to_open(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = run(project_copy(tmp))
+            self.assertIn('Next, in Ableton: open live/dois_56.als and launch scene 1', result.stdout)
+            self.assertIn('A, B, C, D: a track each, Serum on its preset', result.stdout)
+
+
+if __name__ == '__main__':
+    unittest.main()

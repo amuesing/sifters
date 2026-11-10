@@ -2,7 +2,7 @@
 
 > This file is the canonical reference for continuing work across machines and sessions.
 > **Always update this file at the end of a working session.**
-> Last updated: 2026-11-08
+> Last updated: 2026-11-10
 
 ---
 
@@ -89,7 +89,40 @@ nothing lost, `eight_five` inside the series, and the file layout cleaned up.
 
 ---
 
-## CURRENT — `dois_55`: a clip per pass, in Session View (2026-11-09)
+## CURRENT — `dois_56`: D walks by a chance of its own; a statement a bar; Principle I restated (2026-11-10)
+
+An evaluation of the whole project, asked for by the author ("what improvements can be
+made ... is there any way that we can meet my principles"), measured rather than argued.
+Found: D's passes 6, 7 and 8 played exactly the notes of 1, 2 and 3 (dois_54 read A's walk
+stroke by stroke, 216 strokes against A's 135, so it wrapped; velocity alone differed, at
+14 of 27 strokes) — Principle III to the letter, not to the ear. Also: the top README's
+Principle I ("equal track lengths are not a goal") contradicted II–IV as practised; the MIDI
+file gave every track 25/16 (the shortest statement divides every length) so A's bars cut
+its statements; the span moduli 25 and 64 are 5² and 8² (passes = the other modulus, the
+period holding one of each already), unnamed anywhere; nothing pushed since 2026-10-22 and
+dois_51–55 uncommitted; `scenes_for` untested; B at velocity 1 for 24 of 65 strokes (a sine
+two octaves up at 0.35) — noted for the author, not changed; 19 strokes/s in all.
+
+**Done.** pitch.read_back / check.heard_from: 'unit' reads no stroke of its source; the
+walk's seed adds the units' ratio where it is not 1 (pitch.unit_ratio, seed(binary, ratio);
+the checker's coin the same), so A, B and C roll as before and D rolls its own: 8 distinct
+passes, closest 14 keys / 21 of 27 strokes; D reaches 14 of 27 notes, up to 19 semitones,
+and sits on its two lowest notes through most of passes 5 and 6 (seed 3 was chosen for A
+and B only; noted in Known limits). compose.choose_meters: each track's meter is its own
+statement (40/16, 40/16, 40/16, 25/16); the ensemble's, for the Live Set, the shortest;
+midi.meter_for_voice and shared_meter removed. Principle I restated in both READMEs and
+below (the CONTEXT section keeps its 2026-08-31 text with a restatement at its head).
+tests: D's own walk and distinct passes, scenes_for past 40. 158 tests, ~78 s. A, B, C and
+all tables identical to dois_55. Commits: FOR_CLAUDE.md [GPT]; dois_50 + FOR_CHATGPT.md,
+dois_51, 52, 53, 54 into the archive, dois_55 — one [Claude] commit each; then dois_56.
+
+**Not done, suggested:** one engine with versions as config (Principle VII in the repo's
+own layout; 55 engine copies, 254 MB); engine tests apart from the piece's pins; CONTEXT
+pruned to a current page plus history; the metabola (8→7, 5→6) as the second section.
+
+---
+
+## `dois_55`: a clip per pass, in Session View (2026-11-09)
 
 The author compared their hand-built `100926dois.als` (Oct 9, from about dois_37's MIDI:
 session clips in slot 0, each the 40-beat cycle, clip meter 40/16, song 4/4, 92 BPM) with
@@ -2575,6 +2608,13 @@ confirm with the measured minimal period read back from the rendered MIDI.
 
 > Stated by the user on 2026-08-31. **This governs every duration decision in the project.
 > Read it before changing any length, and do not trade it away for convenience.**
+
+**Restated 2026-11-10 (dois_56), as Principles II–IV made it in practice:** a voice lasts
+the period of everything that shapes it — its sieve on its own basic unit, times the moving
+accent whose modulus Principle IV dictates — so every voice's length is the parity point
+(II), 24,000 ticks for psappha at 5/8. "Equal track lengths are not a goal" below means
+they are never imposed by padding or cutting; from dois_12 on they are earned, and the
+README said the one while the code did the other. The text below is kept as written.
 
 The sieve is **a catalyst for artistic expression**. Interpreting one musically means:
 **where numbers occur as a result of the sieve, so do sounds.**

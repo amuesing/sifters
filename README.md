@@ -13,8 +13,8 @@ operations applied to musical composition within the Python programming environm
 standalone folder within `sifters/` corresponds to a unique track intended to be realized
 through Ableton; `dois_series/` holds one piece's successive versions.
 
-> **Current version: [`dois_55`](sifters/dois_series/dois_55/)**, with its own
-> [README](sifters/dois_series/dois_55/README.md): a 25-second, four-voice starting point
+> **Current version: [`dois_56`](sifters/dois_series/dois_56/)**, with its own
+> [README](sifters/dois_series/dois_56/README.md): a 25-second, four-voice starting point
 > for a composition in Ableton, one complete cycle that ends once all four voices end
 > together. Everything in it is derived from the sieve in its `config.py`: rhythm, the
 > polyrhythm between the voices, accents and velocity, the parity point, meter, pitch (each voice's
@@ -30,19 +30,19 @@ through Ableton; `dois_series/` holds one piece's successive versions.
 **Quick start:**
 
 ```bash
-cd sifters/dois_series/dois_55
+cd sifters/dois_series/dois_56
 python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
 python3 compose.py --install-serum   # renders and verifies it all, installs it in Serum,
                                      # and puts the Live Set in your Ableton project
 ```
 
-Then open `dois_55.als` in Ableton and launch scene 1: four tracks, A, B, C, D, each with
+Then open `dois_56.als` in Ableton and launch scene 1: four tracks, A, B, C, D, each with
 Serum on its preset and a clip per pass of its rhythm in Session View (A, B and C five of
 10 beats, D eight of 6.25), each clip launching the next, at 120 BPM. It plays the
 25 seconds once.
 
 The version's README, under
-[Start here](sifters/dois_series/dois_55/README.md#start-here-in-ableton), has the details
+[Start here](sifters/dois_series/dois_56/README.md#start-here-in-ableton), has the details
 and what to develop from there.
 
 ## What a sieve is
@@ -99,8 +99,9 @@ These are the rules every version is held to. The READMEs cite them by number, a
 V and VI.
 
 - **I. [What a duration must express](CONTEXT.md#governing-principle-what-a-duration-must-express).**
-  A voice lasts exactly its sieve's period on its own basic unit. Equal track lengths are
-  not a goal.
+  A voice lasts the period of everything that shapes it: its sieve on its own basic unit,
+  times the moving accent (IV), so parity (II) is every voice's length. Equal lengths are
+  never imposed by padding or cutting; they are earned (restated 2026-11-10).
 - **II. [Parity through accent choice](CONTEXT.md#governing-principle-ii-parity-through-accent-choice-2026-09-02-restated-2026-10-02).**
   Voices on different units end together at the *first* tick they can, and the accents
   are what earn that length: exactly the minimum, never a multiple.
@@ -118,8 +119,8 @@ V and VI.
 
 | Path | What it holds |
 |---|---|
-| [`sifters/dois_series/dois_55/`](sifters/dois_series/dois_55/) | **The current version**: 14 files a render, one four-track MIDI file, its wavetables, a Serum preset per track, and a Live Set with them loaded, a clip per pass. |
-| [`sifters/dois_series/archive/`](sifters/dois_series/archive/) | Every earlier version, unchanged: Claude's `dois_01` to `dois_54` and ChatGPT's `dois_NN(gpt)`, plus `eight_five`, `pitch_studies` and `dois_44_studies`, the lab where the instrument was found. `dois_46` is the last with the pitch lattice, canon, form and tuning files. |
+| [`sifters/dois_series/dois_56/`](sifters/dois_series/dois_56/) | **The current version**: 14 files a render, one four-track MIDI file, its wavetables, a Serum preset per track, and a Live Set with them loaded, a clip per pass. |
+| [`sifters/dois_series/archive/`](sifters/dois_series/archive/) | Every earlier version, unchanged: Claude's `dois_01` to `dois_55` and ChatGPT's `dois_NN(gpt)`, plus `eight_five`, `pitch_studies` and `dois_44_studies`, the lab where the instrument was found. `dois_46` is the last with the pitch lattice, canon, form and tuning files. |
 | [`sifters/psappha/`](sifters/psappha/) | The Xenakis sieve on its own. |
 | [`sifters/amen/`](sifters/amen/) | Amen break analysis: compression indices. |
 | [`sifters/sixty/`](sifters/sixty/), [`third/`](sifters/third/), [`starbird/`](sifters/starbird/) | Earlier standalone pieces. |
@@ -133,7 +134,7 @@ presets too). Recent versions split the rest into small modules, one per idea
 (`sieve.py`, `accents.py`, `span.py`, `wavetable.py`, `serum.py`…). The earlier versions and the
 standalone pieces use `composition.py` instead.
 
-## Current work: `dois_55`
+## Current work: `dois_56`
 
 One 40-step sieve, four voices, one cycle. Every voice is **derived from a single base
 sieve** rather than independently written, and since `dois_54` the relationships are the
@@ -145,7 +146,7 @@ score and sketches, Frontiers in Psychology 2020), plus one of his transformatio
 | A | the psappha sieve itself (B2) | 16th note | a random walk on its own 27 notes |
 | B | complement of A (B1) | 16th note | a walk of its own on the 13 A leaves out |
 | C | B one step early (B3): inside A, on the last stroke of each of its runs | 16th note | B's walk, a stroke early |
-| D | A's rhythm on a unit of its own (Xenakis's "unit" metabola) | **5/8 of a 16th, from the moduli** | A's walk, at its own pace |
+| D | A's rhythm on a unit of its own (Xenakis's "unit" metabola) | **5/8 of a 16th, from the moduli** | a walk of its own on A's notes |
 
 A and B together fill all 40 steps with no gaps and no collisions, because they are
 complements: Psappha's interlock. C marks where each run of A hands over to B. D's unit is
@@ -179,7 +180,7 @@ his late works, on the semitone and not folded at the octave: a voice's notes ar
 steps of its sieve laid upward from its drum, 40 semitones. The order is his random walk
 on a sieve (*Jonchaies*): a neighbouring note up or down at each stroke, by chance,
 bouncing off the ends, from the middle note; the chance is fixed by a seed, so a render is
-always the same. C plays B's walk a stroke early, D A's walk at its own pace. Since
+always the same. C plays B's walk a stroke early, D walks A's notes by a chance of its own. Since
 `dois_53` the walk is heard as timbre, as Xenakis treated his late sieves: the drums keep
 their pitch, and each note moves the drum's filter a semitone per semitone. Before:
 `dois_15` to `dois_46` read pitch off a lattice (13*n* mod 40), which came from the
@@ -231,7 +232,7 @@ file has been written and verified, so a failed run never reaches your files.
 ## Hearing it in Serum
 
 The piece is written for Serum 2. `python3 compose.py --install-serum` installs the tables
-and, in Serum's browser under **User → sifters → dois_55**, one preset per voice, named for
+and, in Serum's browser under **User → sifters → dois_56**, one preset per voice, named for
 its track in the MIDI; nothing else needs setting. The notes do not set the pitch (it is
 fixed at each drum); they move the filter, a semitone per semitone. To build a patch of
 your own on the tables, start from one of the presets to keep the filter's routing, and
@@ -257,7 +258,7 @@ lists.
 ## Running it
 
 ```bash
-cd sifters/dois_series/dois_55
+cd sifters/dois_series/dois_56
 python3 -m venv .venv && source .venv/bin/activate    # once; afterwards just activate
 pip install -r requirements.txt          # the exact versions the files were made with
 python3 compose.py                       # renders and then verifies every file
