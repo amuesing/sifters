@@ -2,7 +2,7 @@
 
 > This file is the canonical reference for continuing work across machines and sessions.
 > **Always update this file at the end of a working session.**
-> Last updated: 2026-11-18
+> Last updated: 2026-11-26
 
 ---
 
@@ -89,7 +89,80 @@ nothing lost, `eight_five` inside the series, and the file layout cleaned up.
 
 ---
 
-## CURRENT — `dois_58`: A and D, the sieve against itself; dois_57's seven pared to two (2026-11-18)
+## CURRENT — `dois_59`: the turn instead of the moving accent; the engine pared to two voice kinds (2026-11-26)
+
+**How it came about.** The author (2026-11-21, on Opus 5.5): "i would like to pair down the
+number of voices, and make sure that the approach to velocity is logical and programmatic,
+in line with xenakis's approach to rhythm"; then (2026-11-23), of the one rhythm at its
+speeds: "that seems like a lot of repetition of the same rhythm? is there any way to keep
+the fundamental idea but somehow make some programmatic (or derived) variations?" Opus
+audited the velocity: the weather is a sieve on the moduli (filtered by a coverage
+search); the moving accent's residues (mod 25 and 64) came from an optimiser, not a sieve
+formula; the 1-127 rarity table is the engine's own rule; velocity drives colour, level, FM
+and filter at once, where Xenakis's Psappha performance note lets an accent mean
+"increased intensity, sudden change of timbre, sudden change of weight, sudden addition of
+another sound ... combination of all previous possibilities" (quoted in Marandola, Revue
+musicale OICRM 12.2, 2025; Flint 1993 leaves Psappha's accents out). Euclid's algorithm in
+Xenakis is only the GCD inside sieve theory ("Sieves", 1990): dois_57's remainders as
+speeds were this project's extension. With one voice there would be nothing restated, so
+the two stay.
+
+**Fable 5.2's proposals (2026-11-24, tested on the sieve's arithmetic):** (1) the indices
+turn, (2) each pass keeps only what it shares with its turn (A 27/19/20/20/19 strokes; D
+reaches 3 of 4 states in some pass), (3) Xenakis's own 8 -> 7, 5 -> 6 metabola as a second
+section. A complement on D's unit was dropped (its strokes never meet both weather accents).
+The author first asked to keep the moving accent beside the turn ("exactly the required
+length required for all voices to achieve parity"), then, once the turn was explained,
+chose Fable's proposal as it stood: the turn alone.
+
+**The design.** On statement k a voice plays its sieve with the residues of ONE modulus
+moved up by k, the modulus equal to its number of statements (A 5, D 8), so each is home
+exactly at parity. Because the moduli are coprime this is a rotation: by the one shift that
+is 1 mod the turned modulus and 0 mod the rest of the period (A 16 steps, D 25;
+`sieve.turn_shift`, found again by search in `check.expected_turn`). One statement needs no
+turn; a count no turn closes on is refused. The weather (8@1|8@3|8@4|8@6, 5@1|5@3) is the
+only accent field: velocity 1/43/85/127, four FM frames. Pitch undoes the turn, so the scale
+stays the sieve's 27 notes and the walk is dois_58's stroke for stroke. Measured: 351
+strokes, 332 onsets, 19 struck together (dois_58: 336, 15); A's statements differ at 14-16
+of 40 steps, D's at 14-26; accents land differently on 9-23 (A) and 5-27 (D) of the 27
+strokes. Built by Fable 5.2 from FOR_FABLE.md in this same chat (about $5-7 of credits).
+
+**The engine simplified (Opus, at the author's request, "remove any dated or unused code
+that i can more easily understand it"; AskUserQuestion: "Keep any sieve, drop unused voice
+kinds").** A voice is a sieve or `'relationship': 'unit'`; complement, shift (and the
+diagonal canon), retrograde, augmentation, intersection, union, Euclid's 'remainders',
+`ARTICULATION = 'held'`, `midi.rhythm_from_file` and, with the turn, `span.py`,
+`SPAN_RESIDUES`, `--suggest-span` and the pass-capacity count are gone. Each removal step
+was checked against a baseline render: 702 MIDI notes, tables, presets and .als identical
+until the turn. Engine 4,650 -> 3,711 lines. The dois_59 README no longer carries a
+changelog before its own; the archive's READMEs keep theirs.
+
+**As heard (Serum 2.1.5 via pedalboard 0.9.26, `tools/hear.py`, kept outside the version
+with its own .venv; untracked).** A -11.24, D -11.75, mix -9.47 dBFS at 0 dB: faders stay
++6 dB (-3.5 dBFS). Per velocity (each stroke's first 70 ms), A 129 / 589 / 1,738 / 6,074 Hz
+centroid, -38.1 / -35.0 / -30.9 / -30.3 dB; D 191 / 916 / 2,406 / 8,613 Hz: the extremes as
+dois_58's, the steps fewer and wider.
+
+**Known limit.** The turn narrows Principle VII: with 8 and 5 a voice may make 1, 5, 8 or
+40 statements; a third voice on eighths (A 10, D 16) is refused, one on 600 ticks (one
+statement) renders. Principle IV is now held by the turn ("what varies the statements is
+exactly as long as parity needs").
+
+**Tests.** 142, ~40 s. Gone: test_remainders, test_articulation, test_ceilings,
+test_derivation (the span search's), and the tests of the removed kinds. test_engine's
+fixture voice is E_VOICE (A's rhythm on 600 ticks); snapshots compare A's first statement
+(SNAPSHOT_TICKS 4800); the requirements read "every repeat unique, the same rhythm turned",
+"every level in every voice" (4), "the turn closes exactly at parity". New: TheTurn
+(16, 25, 0, 1; 2, 3, 10, 16 refused), TheVoiceKinds, a unit no turn closes on refused
+before writing.
+
+**Layout.** dois_58 to archive/dois_58, its .venv to the Trash. Installed: tables and
+presets under sifters/dois_59, dois_59.als in the dois Project. Committed 2026-11-26 with
+dois_56's archive move, dois_57 and dois_58, each its own commit; not pushed.
+
+---
+
+## `dois_58`: A and D, the sieve against itself; dois_57's seven pared to two (2026-11-18)
 
 **How it came about.** The author (2026-11-18, on Opus 5.5, having switched from Fable 5.2,
 on which dois_57 was built): "I do like the d voice but i think that
@@ -141,8 +214,8 @@ in-process). test_wavetables: Rendered (A, D, not A, not D) and RenderedWithPsap
 B put back still leaves B at 6/8; derived with B 8@5, without 8@6.
 
 **Layout.** dois_57 to archive/dois_57, its .venv to the Trash. Installed: 4 tables and 2
-presets under sifters/dois_58, dois_58.als in the dois Project. Not committed at the time
-of writing (nor are dois_56's archive move and dois_57).
+presets under sifters/dois_58, dois_58.als in the dois Project. Committed 2026-11-26, then
+archived when dois_59 replaced it.
 
 ---
 

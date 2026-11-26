@@ -1,0 +1,210 @@
+"""What the sieve produces: a pattern of steps, and the voices derived from it."""
+import functools
+import itertools
+import math
+import re
+
+import music21
+import numpy as np
+
+import config
+
+# `M@a|M@b|...`: one modulus, plain residues. Every weather accent has this shape.
+SINGLE_MODULUS = re.compile(r'^(\d+)@(\d+)(?:\|\1@(?:\d+))*$')
+
+
+# ------------------------------------------------------------------- evaluating a sieve
+
+@functools.lru_cache(maxsize=4096)
+def _evaluate_music21(expression, span):
+    s = music21.sieve.Sieve(expression)
+    s.setZRange(0, span - 1)
+    binary = np.array(s.segment(segmentFormat='binary'))
+    if len(binary) != span:
+        raise RuntimeError(f"{expression!r} gave {len(binary)} steps, expected {span}")
+    binary.flags.writeable = False
+    return binary
+
+
+@functools.lru_cache(maxsize=65536)
+def _evaluate_single_modulus(expression, span):
+    """An exact shortcut for one shape of the sieve language, or None for any other.
+
+    The weather's derivation tries many single-modulus expressions, and music21 is by
+    far the slowest thing in the program. `tests/test_fast_path.py`
+    asserts the two paths agree on every union of every modulus up to 40.
+    """
+    if not SINGLE_MODULUS.match(expression):
+        return None
+    terms = expression.split('|')
+    modulus = int(terms[0].split('@')[0])
+    residues = {int(t.split('@')[1]) % modulus for t in terms}
+    binary = np.isin(np.arange(span) % modulus, sorted(residues)).astype(int)
+    binary.flags.writeable = False
+    return binary
+
+
+def evaluate(expression, span):
+    """The sieve's binary over exactly `span` steps: cached, and read-only so no caller
+    can corrupt the next caller's copy."""
+    fast = _evaluate_single_modulus(expression, span)
+    return fast if fast is not None else _evaluate_music21(expression, span)
+
+
+def minimal_period(binary):
+    """The smallest length the array actually repeats on."""
+    array = np.asarray(binary)
+    n = len(array)
+    for p in range(1, n + 1):
+        if n % p == 0 and np.array_equal(array, np.tile(array[:p], n // p)):
+            return p
+    return n
+
+
+def nominal_period(expression):
+    """The period a sieve DECLARES (for one modulus, the modulus itself)."""
+    single = SINGLE_MODULUS.match(expression)
+    return int(single.group(1)) if single else music21.sieve.Sieve(expression).period()
+
+
+@functools.lru_cache(maxsize=65536)
+def true_period(expression, quiet=False):
+    """The period a sieve's binary ACTUALLY repeats on. `quiet` silences the warning
+    for callers trying candidates in bulk."""
+    nominal = nominal_period(expression)
+    measured = minimal_period(evaluate(expression, nominal))
+    if measured != nominal and not quiet:
+        print(f"  !! {expression!r} declares modulus {nominal} but truly repeats every "
+              f"{measured}. Its residues are reducible; rewrite them or the period "
+              f"will be overstated.")
+    return measured
+
+
+# ------------------------------------------------------------------ the sieve's moduli
+
+def sieve_moduli(expression):
+    """The moduli the sieve is written in, largest first. The ONE place they are read."""
+    return list(_moduli(expression))
+
+
+@functools.lru_cache(maxsize=1024)
+def _moduli(expression):
+    """Read from the text, then checked against music21's own parse: the LCM of the
+    moduli found must equal the period music21 declares, so a spelling this reader
+    misunderstands fails loudly instead of steering the weather and lattice wrongly."""
+    found = sorted({int(m) for m in re.findall(r'(\d+)\s*@', expression)}, reverse=True)
+    if not found:
+        raise ValueError(f"no modulus@residue terms in {expression!r}")
+    declared = nominal_period(expression)
+    if math.lcm(*found) != declared:
+        raise ValueError(f"read moduli {found} from {expression!r}, whose LCM is "
+                         f"{math.lcm(*found)}, but music21 parses its period as "
+                         f"{declared}; the expression is spelled in a way this reader "
+                         f"does not understand")
+    return tuple(found)
+
+
+def diagonal(moduli):
+    """The lattice's diagonal, d = sum(P/m) mod P, or None if there is no lattice.
+
+    For pairwise coprime moduli with product P, every step n has a unique address
+    (n mod m, ...), and the lattice that EXCHANGES the moduli is linear: it equals d*n
+    mod P. For psappha d = 5 + 8 = 13: the drums' strike (13/40
+    of an octave). d is always a unit mod P. Moduli that
+    share a factor have no lattice.
+    """
+    moduli = sorted(set(moduli))
+    if any(math.gcd(a, b) != 1 for a, b in itertools.combinations(moduli, 2)):
+        return None
+    period = math.prod(moduli)
+    return sum(period // m for m in moduli) % period if period > 1 else None
+
+
+def source_of(cfg):
+    """The voice a derived voice is built from: its `derives_from`."""
+    return cfg['derives_from']
+
+
+def base_of(cfg):
+    """The voice with a sieve of its own that `cfg` descends from (itself, if it has one)."""
+    by_name = {c['name']: c for c in voice_configs()}
+    while 'sieve' not in cfg:
+        cfg = by_name[source_of(cfg)]
+    return cfg
+
+
+def base_moduli(cfg):
+    """The moduli of the sieve a voice descends from, largest first."""
+    return sieve_moduli(base_of(cfg)['sieve'])
+
+
+# ----------------------------------------------------------------- the voices to render
+
+# How a voice can come from another: the source's rhythm unchanged,
+# on a unit of its own (its 'duration'), Xenakis's metabola of the unit (Exarchos 2007,
+# 3.5.3): the sieve against itself. dois_54-58 also had the complement, shift,
+# retrograde, augmentation, intersection, union and Euclid's 'remainders' (archive/).
+RELATIONSHIPS = ('unit',)
+
+
+def voice_configs():
+    """The voices to render, config.INSTRUMENT_CONFIGS, checked. Every module reads the
+    voices here, never from config directly."""
+    configs = config.INSTRUMENT_CONFIGS
+    names = [c['name'] for c in configs]
+    for index, cfg in enumerate(configs):
+        if 'sieve' in cfg:
+            continue
+        if cfg.get('relationship') not in RELATIONSHIPS:
+            raise ValueError(f"voice {cfg['name']!r}: unknown relationship "
+                             f"{cfg.get('relationship')!r}. Known: {list(RELATIONSHIPS)}. "
+                             f"Nothing was written.")
+        if source_of(cfg) not in names[:index]:
+            raise ValueError(f"voice {cfg['name']!r} derives from "
+                             f"{source_of(cfg)!r}, which is not defined before it. "
+                             f"Nothing was written.")
+    return configs
+
+
+def build_binary(cfg, base_binaries):
+    """One voice's note layer, at its OWN true period: (binary, period). A 'unit' voice
+    plays its source's layer unchanged."""
+    if 'sieve' in cfg:
+        period = true_period(cfg['sieve'])
+        return evaluate(cfg['sieve'], period), period
+    binary = base_binaries[source_of(cfg)].copy()
+    return binary, len(binary)
+
+
+def turn_shift(layer, passes, name='a voice'):
+    """How many steps each restatement turns a `layer`-step rhythm, so that `passes`
+    restatements are all different and the next would be the first again.
+
+    THE TURN is Xenakis's metabola of the indices: at each restatement the residues of ONE
+    modulus move up by one, the modulus equal to the number of passes, so the cycle of
+    turns closes exactly where the voice's passes do, at parity. Since that modulus shares
+    no factor with the rest of the period, moving its residues by one is a rotation of the
+    whole layer: by the one shift that is 1 on that modulus and 0 on the rest (for
+    psappha's 40 steps, 16 for the residues of 5 and 25 for those of 8). The same
+    arithmetic turns two moduli at once where the passes are their product. One pass
+    needs no turn. Any other number of passes has no turn that closes on it, and the run
+    is refused: a turn that closed sooner would repeat a pass.
+    """
+    if passes == 1:
+        return 0
+    rest, over = divmod(layer, passes)
+    if over or math.gcd(passes, rest) != 1:
+        raise ValueError(
+            f"voice {name!r} states its {layer}-step rhythm {passes} times before parity, "
+            f"and no turn of the sieve's indices closes in exactly {passes} passes: "
+            f"{passes} would have to be one of the sieve's moduli (or a product of them), "
+            f"dividing {layer} and sharing no factor with the rest. Change the voice's "
+            f"unit so its passes are. Nothing was written.")
+    return rest * pow(rest, -1, passes) % layer
+
+
+def turned_rhythm(layer, passes, name='a voice'):
+    """A voice's whole statement: its note layer `passes` times, each pass turned once
+    more than the last (turn_shift), the first as the sieve gives it."""
+    shift = turn_shift(len(layer), passes, name)
+    return np.concatenate([np.roll(layer, shift * k) for k in range(passes)])
