@@ -2,7 +2,7 @@
 
 > This file is the canonical reference for continuing work across machines and sessions.
 > **Always update this file at the end of a working session.**
-> Last updated: 2026-11-10
+> Last updated: 2026-11-18
 
 ---
 
@@ -89,7 +89,137 @@ nothing lost, `eight_five` inside the series, and the file layout cleaned up.
 
 ---
 
-## CURRENT — `dois_56`: D walks by a chance of its own; a statement a bar; Principle I restated (2026-11-10)
+## CURRENT — `dois_58`: A and D, the sieve against itself; dois_57's seven pared to two (2026-11-18)
+
+**How it came about.** The author (2026-11-18, on Opus 5.5, having switched from Fable 5.2,
+on which dois_57 was built): "I do like the d voice but i think that
+there are now too many voices. it is hard to desipher everything, it would be better to
+pair it down so that the rhythms seem more intentional." Measured in dois_57's MIDI before
+asking: all 65 of C's strokes fall on A's (B never strikes twice running, so the step
+before each B stroke is A's: C is inside A and adds no onset); A and B together strike
+every sixteenth once; E, F, G restate A at three slower speeds. 643 strokes, 446 distinct
+onsets in 25 s (A+D 336; A+B+D 392, the same as A+B+C+D). AskUserQuestion, three sets (A
+and D; A, B and D; A, B, C and D): the author chose "A and D (Recommended)".
+
+**The design.** config's voices are A (the sieve) and D ('unit', 'moduli'); B, C and the
+'remainders' entry are gone from config, not from the engine (every relationship and
+'remainders' still render; the tests put them back). Derived again for two voices: weather
+mod8 = 8@1|8@3|8@4|8@6 (the densest half: dois_34's "blind" choice, which dois_35 gave up
+because B could reach only 6 of 8 under it), mod5 = 5@1|5@3; SPAN_RESIDUES {64: as
+before, 25: (0, 1, 2, 4, 5, 11, 13, 22, 23, 24)}; A's passes now 16-18 of 27 apart (11-20
+in dois_57), D's 14-20, weakest pair 14 (was 6, C's). A's and D's onsets, lengths and keys
+are dois_57's exactly; velocity changed at 69 of A's 135 strokes and 56 of D's 216; tables
+byte-identical; presets differ only in table paths and names. A and D strike together at 15
+of their 40 meetings (every 600 ticks), exactly the sieve (8@0|8@2|8@4|8@5|8@7) &
+(5@0|5@1|5@2): A read every 5th step (period 8), D every 8th (period 5). A test holds it.
+
+**The walk's seed.** Re-checked with a reconstruction of dois_52's rule (pass means not
+monotonic; no pass more than half on the two notes at an end): 3 is still the first roll
+A's walk passes (0, 1, 2 fail); D's fails at 3 (passes 5 and 6: 20 and 16 of 27 strokes on
+its two lowest notes); 12 is the first roll both pass. Kept at 3, so A and D keep the notes
+the author has heard; config and README say so.
+
+**As heard (Serum 2.1.5 via pedalboard 0.9.26; harness rebuilt in the session scratchpad
+and validated against dois_57's A -11.59 and D -11.71 dBFS).** A+D peak -9.84 dBFS at 0 dB,
+so LIVE_TRACK_GAIN_DB = 6.0, Live's fader top (live.py refuses more): -3.84 dBFS. The
+accent climb measured for dois_57 holds (the same presets).
+
+**Found on the way.** dois_57's refusal of a three-moduli sieve (8 x 5 x 3) with the
+'remainders' entry was not the slow voices' alone: beside A and D it renders (A, D, E, F
+all 16/16, mod3 = 3@0); only with B and C as well does no weather serve every voice (B
+8/16 under the densest). dois_57's test and README blamed the slow voices.
+
+**Tests.** 194, ~82 s. test_engine: B_VOICE, C_VOICE, REMAINDERS_VOICE and
+`with_voices(root, *voices, residues=None)` replace without_remainders/with_fifth_voice;
+SNAPSHOT_TRACKS = 1 (A; B still held to dois_23 with B put back); new PsapphasOtherLines
+(B's and C's walks, C inside A, C = B one step early under 7 x 5) and
+TheSieveAgainstItself; the three-moduli test is two (renders beside A and D; refused with B
+and C). test_remainders puts the entry back (in-process for the rule, a copy for TheCanon:
+A, D, E, F, G, 17 files). test_any_durations' unit combinations keep four voices (B and C
+in-process). test_wavetables: Rendered (A, D, not A, not D) and RenderedWithPsapphasLines
+(B and C put back: C's table, numbers 6 and 9). test_requirements: dois_34's weather with
+B put back still leaves B at 6/8; derived with B 8@5, without 8@6.
+
+**Layout.** dois_57 to archive/dois_57, its .venv to the Trash. Installed: 4 tables and 2
+presets under sifters/dois_58, dois_58.als in the dois Project. Not committed at the time
+of writing (nor are dois_56's archive move and dois_57).
+
+---
+
+## `dois_57`: the sieve against itself at Euclid's speeds; the piece is one statement (2026-11-11)
+
+**How it came about.** The author asked (on Fable 5.2) for the whole project to be
+considered against the principles, with creative avenues for rhythm, wavetables, sound,
+structure and pitch. Measured in dois_56 first: in A and D the pitch walk is 6% of the
+filter's movement (1.5 semitones a stroke against the accents' 25; 31% in B, 43% in C); the
+moving accent decides 61-75% of each velocity, the mod-5 weather accent 16-29%, the mod-8
+one 13% or less (table: (mod8, mod5, span) 000=1, 100=19, 010=37, 001=55, 110=73, 101=91,
+011=109, 111=127); A's gaps are only 1 and 2 steps and B never strikes twice running, but
+every note lasts one step; the presets are computed at TEMPO_BPM, so a tempo changed only
+in Live leaves the drums behind (the README now says so). Proposed, in order: the canon;
+"three kinds of accent" (weather on velocity, the moving accent as an open or damped
+stroke through note length, the walk as the height each stroke falls from); sections, the
+metabola chain (8,5) (7,6) (6,7) (5,8) verified in scratch at 25 + 31.5 + 31.5 + 25 s, all
+four sieves opening 110110; studies (Xenakis's dynamic stochastic synthesis with the sieve
+as time ordinates, after his own closing suggestion in the Sieves chapter; D's modulator
+at 8:5; pan rotations at 8 and 5). Tested and dropped for wavetables: the sieve as a
+waveform (peaks at harmonics 19, 15, 13, almost no fundamental; a complement has the same
+magnitudes) and its interval content as a spectrum (nearly flat; B's counts are A's minus
+14). The author then looked for dois_57 ("i dont see dois_57"), so the canon was built.
+
+**The design.** One entry in config, `{'name': 'E', 'derives_from': 'A', 'relationship':
+'unit', 'duration': 'remainders'}`, stands for a voice per remainder Euclid's algorithm
+leaves between the largest and smallest modulus of the sieve: 8 = 5 + 3, 5 = 3 + 2,
+3 = 2 + 1, so E, F, G state the sieve 3, 2, 1 times while A states it 5 times and D 8;
+steps 200, 300, 600 ticks. Parity stays 24,000 ticks and G's one statement fills it:
+Principles I and II as one fact. For coprime moduli the chain always ends on 1. The five
+strike together at 0, 12.5 and 19.375 s. 643 strokes, 25.7 a second. Drums (attack rate x
+16): 17.28, 34.56, 51.84, 86.4, 138.24 Hz = 1 : 2 : 3 : 5 : 8; keys 13, 25, 32, 41, 49 =
+0, 12, 19, 28, 36 semitones above G's, all steps of A's sieve. E, F, G share A's table and
+walk A's notes with seeds of their own (the units' ratio joins the seed, as for D).
+
+**Engine.** `sieve.remainders`, `sieve.following_names`, `sieve.voice_configs()` (cached by
+repr of the declared list; every module reads the voices there, never from config);
+`midi.moduli_unit(cfg, statements=None)` = source step x min modulus / statements ('moduli'
+= the largest modulus); `compose.choose_meters` gives a statement no meter can bar the
+ensemble's bar (E: 8,000 ticks, 16 2/3 beats; its Live clips show 4/4). Span moduli: 64 (D),
+25 (A, B, C), 3 (E), 16 (F), 40 (G: one pass, its whole layer); pinned {64: as before,
+40: (0, 1, 4, 6), 25: as before, 16: (0..7), 3: (0,)}. `check.expected_voices()` reads the
+voices its own way (repeated subtraction, its own naming); `check_statements` counts each
+voice's statements from its track's onsets against the moduli. A three-moduli sieve
+(8 x 5 x 3) is refused with the slow voices (no weather gives a one- or two-statement
+voice all sixteen states) and renders without the entry.
+
+**As heard (Serum 2.1.5 through pedalboard 0.9.26, 48 kHz).** Peaks at 0 dB: A -11.6,
+B -13.2, C -13.0, D -11.7, E -11.1, F -12.3, G -12.5 dBFS; A to D together -7.01 (dois_54
+measured -7.07); all seven -2.95, so LIVE_TRACK_GAIN_DB = 1.0 (-1.95 dBFS). Every voice's
+eight accents climb at the lowest, middle and highest key of its walk, over the stroke's
+ring: closest steps A +0.12, B +0.20, C +0.04, D +0.11, E +0.64, F +0.24, G +0.43 octave.
+G's drum is infrasonic: A-weighted, its accents run -79.7, -60.7, -53.5, -43.5, -37.6,
+-34.0, -32.0, -30.9 dB against A's -61.2 ... -39.4, with 3 + 9 of its 27 strokes on the two
+faintest. Asked (AskUserQuestion), the author chose "Keep the low kit" over
+KIT_OCTAVES_UP = 5, which measured: G 34.6 Hz and -67.1 dB(A) at its softest, mix -2.22
+dBFS, but D (276 Hz) with 18-19% of its two brightest accents above 16 kHz and those two
+equally bright at the middle and top of its walk (-0.04).
+Harness notes: after `plugin.raw_state` is set Serum sounds a decaying tone for about
+300 ms (as loud as -31 dB above 400 Hz for a low-cutoff patch), so leave a second of
+silence before measuring; check.py's CBOR reader does not read Serum's own state (float32),
+so read the container's JSON header directly; use the engine's brightness (power-weighted
+mean of log2 frequency), not the log of the linear centroid, which a click dominates.
+
+**Tests.** 179, about 141 s. New `tests/test_remainders.py` (20) and the three-moduli
+refusal. `test_engine.without_remainders` takes the entry out for tests about the four
+written-out voices (unit combinations, the wrong-way-round D); `with_fifth_voice` puts its
+voice in the entry's place. Pins moved to seven voices (23 files, 643 notes, capacities,
+the five accent sets, presets' drums, decays and FM depths).
+
+**Layout.** dois_56 to archive/dois_56, its .venv to the Trash. Installed: 14 tables and 7
+presets under sifters/dois_57, dois_57.als in the dois Project, all identical to the
+render. Not committed at the time of writing.
+
+---
+
+## `dois_56`: D walks by a chance of its own; a statement a bar; Principle I restated (2026-11-10)
 
 An evaluation of the whole project, asked for by the author ("what improvements can be
 made ... is there any way that we can meet my principles"), measured rather than argued.
