@@ -133,7 +133,7 @@ BPM from a 0.130 s fastest step; drums on the two units; Live as two unbroken ch
   in config, tests and docs; the notes are unchanged.
 - **Not built:** Fable's any-sieve rules (even-turn fallback; real moduli = gcd(written
   modulus, true period); skip chain steps with equal moduli; sine frames where no FM pair)
-  and the 7×6, 6×7, 5×8 movements. Not committed; dois_59 still beside it.
+  and the 7×6, 6×7, 5×8 movements. Committed 2026-12-01 (6f8ae8c), dois_59 archived.
 
 ---
 
