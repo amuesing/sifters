@@ -1,0 +1,349 @@
+# dois_60
+
+The current version, and the starting point for a composition: almost five minutes of two
+percussion voices, derived entirely from one sieve (Xenakis's psappha): their rhythms and
+the polyrhythm between them, the form of the whole piece, its tempo, the accents, the pitch,
+and the Serum instrument each voice plays. **The form is the sieve again** (after Cage's
+micro-macrocosmic form, the whole divided as each part is): every step of the sieve
+becomes a whole statement of it, slow where the sieve strikes and fast where it rests, and
+the two voices walk that form two ways round, filling the same time but changing in
+different places. In the Live Set each statement is a clip of its own. Change the sieve in
+`config.py` and all of it recomputes. The voices are named A, B, C … in order: B is the
+voice dois_59 called D.
+
+## Start here, in Ableton
+
+1. **Once:** from this folder, `source .venv/bin/activate`, then
+   `python3 compose.py --install-serum`. It renders the files, installs the presets and
+   wavetables in Serum, and puts the Live Set, `dois_60.als`, in your Ableton project
+   (`LIVE_PROJECT` in `config.py`). (A fresh checkout makes the environment first, with
+   Python 3.14: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`.)
+2. **Open `dois_60.als` in Ableton and launch scene 1** (the first row's ▶ in Session
+   View). Everything is set: 72 BPM, two tracks, **A** and **B**, Serum on each with its
+   preset (`dois_60 A` on track A, `dois_60 B` on track B), the faders at +3 dB, where the
+   two peak near −3.3 dBFS (measured in Serum). Each track holds 40 clips, one per
+   statement of the sieve, down its slots, `A 1/40` … `A 40/40`:
+
+   | a clip is | when the sieve, at that clip's step, | its length | its bar |
+   |---|---|---|---|
+   | slow: 40 sixteenths | strikes (27 clips) | 10 beats, 8.3 s | 40/16 |
+   | fast: 40 steps of 5/32 beat | rests (13 clips) | 6.25 beats, 5.2 s | 25/16 |
+
+   Each clip launches the next as it ends; the last has none, so both tracks stop at
+   351.25 beats, together: 4 min 53 s, once. The two tracks' clips do not line up row for
+   row: that is the form (below). The arrangement is empty. (Live's transport keeps running
+   after the music ends, until you stop it.)
+3. **Save it under a name of your own** before you change it. Installing never writes over
+   a `dois_60.als` already in the project, but the copy in `live/` is replaced by every
+   render.
+
+Solo A, then B, then both: the same 40 statements in two orders.
+
+**The tempo is derived.** It is the tempo at which the fastest step in the piece lasts
+`FASTEST_STEP_SECONDS`, 0.130 s, the speed you found by ear when you slowed dois_59 to 72
+BPM to follow its D (now B). Each drum's pitch, ring and strike follow it. To change it, change that
+number (or set `TEMPO_BPM`) in `config.py` and run `compose.py --install-serum` again; a
+tempo changed only in Live slows the rhythm and leaves the drums where they were.
+
+Without the set: drag `mid/dois_60.mid` into a set at 72 BPM (two tracks), and on each
+track load Serum and the preset with the track's name, from **User → sifters → dois_60**.
+
+## What you are hearing
+
+**One rhythm at two speeds.** At the start of *Psappha* line B2 plays this sieve, 27
+strokes in 40 steps (Frontiers in Psychology, 2020, from the score and sketches). Both
+speeds come from its two moduli, 8 and 5: the slow step is a sixteenth, the fast one 5/8 of
+it (Xenakis's "unit" metabola), so 8 fast statements take the time of 5 slow ones.
+
+**The turn.** A statement can enter the sieve at any of its 40 steps: the same figure,
+started elsewhere (Xenakis's metabola of the indices: moving the residues of 5 up by one
+moves the whole figure 16 steps on, those of 8, 25 steps). There are 40 turns, and every
+one is a different statement:
+
+```
+turn 0   xx.xx.x.x.xxxxx.xx.xx.xx.x.xxx.x.x.xxxx.
+turn 16  .x.xxx.x.x.xxxx.xx.xx.x.x.xxxxx.xx.xx.xx
+```
+
+**The form: the sieve's table.** Because 8 and 5 share no factor, the sieve's 40 steps lay
+out as a table, a row for each residue of 8 and a column for each residue of 5, each step
+in exactly one cell:
+
+```
+            columns: the residues of 5
+rows:       ● ● ○ ● ○        ● the sieve strikes at this step: a slow statement
+the         ● ● ● ● ○        ○ it rests: a fast statement
+residues    ● ○ ○ ○ ○
+of 8        ● ● ● ● ●
+            ● ● ● ● ●
+            ○ ○ ● ● ●
+            ○ ● ● ● ●
+            ○ ● ○ ● ○
+```
+
+Each cell is one statement of the sieve, entering it at that cell's step: 40 statements a
+voice, every turn of the sieve once, 27 slow and 13 fast. The sieve's rhythm, strokes and
+rests, becomes the rhythm of the whole piece. This is Cage's micro-macrocosmic form (his
+*Constructions*: the whole divided in the same proportions as each part), with the sieve
+as the proportions.
+
+**Two voices, one form, two orders.** In Cage's *Third Construction* the players share
+one structure and each plays it rotated, so their changes fall in different places. Here
+**A walks the table by rows** (5 statements a row, 8 rows) and **B by columns** (8 a
+column, 5 columns). The order is not chosen: each voice's statements turn, one after
+another, the modulus it turned in dois_59 to reach parity (A stated the sieve 5 times in
+B's 8, so A's residues of 5 move within a row; B's residues of 8 within a column), and the
+other modulus moves from row to row, or column to column. A's first row is dois_59's A,
+B's first column dois_59's D. Both voices play the same 40 cells, so they last exactly as
+long, but their sections differ:
+
+| | its sections, in seconds at 72 BPM |
+|---|---|
+| A, 8 rows of 5 | 35.4, 32.3, 38.5, 35.4, 41.7, 41.7, 29.2, 38.5 |
+| B, 5 columns of 8 | 57.3, 54.2, 63.5, 57.3, 60.4 |
+
+Each voice is slow for 27 statements and fast for 13, so B is no longer always the faster:
+much of the time the two run at one speed, and in the rest one is at 8 against the other's
+5. They strike together 486 times; in all, 1,674 onsets.
+
+**The accents: the weather.** One accent pattern, read off the sieve, lies over both
+voices: the four residues of 8 and the two of 5 where the sieve strikes most (8@1, 8@3,
+8@4, 8@6; 5@1, 5@3). It lies the same way under every statement, and the figure turns
+over it, so the accents fall on different strokes each time. Two accents make four states,
+and the four become velocity: 1, 43, 85 and 127, the rarer state the harder, the same in
+both voices. Every one of the 40 statements of both voices plays all four. Any two
+statements of a voice differ at 12 or more of their 40 steps.
+
+**The pitch, as Xenakis made it.** He kept two acts apart: a sieve is a scale outside
+time, and a separate procedure orders it in time. **The scale** is built as in his late
+works: the semitone is the unit and nothing folds at the octave, so a voice's notes are
+the steps of its sieve laid upward from its drum, 40 semitones (3⅓ octaves), 27 of them;
+the turn moves the rhythm, not the scale. **The order** is his random walk on a sieve
+(*Jonchaies*): each stroke moves to a neighbouring note of the voice's sieve, up or down
+by chance, bouncing off its ends, setting out from its middle note. B walks A's notes by a
+chance of its own. The chance is fixed, so every render is the same; over 1,080 strokes A
+reaches all 27 of its notes and B 25. **The walk is heard as timbre, not pitch:** the drums
+keep their pitch (pitch tracking off), and each note moves the drum's filter instead, a
+semitone per semitone, as Xenakis heard his late sieves, as timbres.
+
+**The sound.** Each voice is its own drum: its pitch is its attack rate on its own step,
+four octaves up; it rings over one of its steps; and each stroke falls 13 semitones (8 + 5,
+the sieve's moduli summed) over one step. So A and B are one drum in two sizes, standing
+5 : 8: 51.8 Hz for A, 82.9 Hz for B, at 72 BPM (the drums follow the tempo, by the
+author's choice). A voice keeps its one patch for the whole piece, on slow and fast
+statements alike. A voice's wavetable has **four FM frames, dull to bright**, one for each
+accent state: from the voice's first number alone, a sine, to its last number as deep in FM
+as the table's bound allows, in equal steps of brightness. The numbers are read as the
+notes are, in semitones above the drum: a harmonic is the voice's when its pitch, to the
+nearest semitone, lies on the voice's sieve, so A's (and B's, whose rhythm and so whose
+table is A's) are harmonics 1, 2, 3, 5, 6, 8 and 9, and its complement's the 4 and 7 that
+A leaves out. Each frame is an FM pair: the voice's number just under the step is a sine
+carrier, modulated by the lowest number its complement holds. A second oscillator plays the
+complement's table as a live FM modulator, gently. The drum goes through **a Moog-style
+ladder low-pass** (Serum's MG Low 24, light resonance) that the walk moves and velocity
+opens. **Velocity drives the drum's colour, level and FM; the walk drives the filter.**
+
+The wavetables are byte for byte dois_59's, whose four accents measured through Serum
+climb in brightness and level in both voices (A's spectral centroid 129, 589, 1,738 and
+6,074 Hz at 86.4 Hz; −38 to −30 dB); in dois_60 the drums sit 0.74 octave lower.
+
+## Developing it in Ableton
+
+- **Velocity is the material.** Editing a note's velocity changes its timbre, loudness
+  and brightness together. Serum shares the four frames evenly among velocities (1–31
+  plays the first, 32–63 the second, 64–95 the third, 96–127 the last), so the four values
+  the piece uses each play their own frame, and any velocity you write plays the frame
+  whose share it falls in.
+- **A clip is a statement, a row (or column) of the table at a time.** A's clips go 5 to a
+  row, B's 8 to a column, each read from its first cell backward (each turn moves the
+  figure on, so the step it enters at moves back), so slow (●) and fast (○) fall:
+
+  ```
+  A  ●○●○● ○○●○● ○●●●● ○●●●○ ●●●●● ●●●●● ●○○○○ ●○●●●     8 rows of 5
+  B  ●○○○●●●● ○○●●●●○○ ●●●●●●○● ○○●●●●○● ●●●○●●○●     5 columns of 8
+  ```
+- **The patches are departure points.** Each voice keeps one patch for the whole piece,
+  slow and fast statements alike, so an edit to it carries through.
+- **What comes next, as Xenakis did it:** in *Psappha* the same lines go on to play the
+  sieve with 8 changed to 7 and 5 to 6. With the table that becomes a second movement (the
+  7 × 6 sieve's own table: 5 min 49 s at 72 BPM), then 6 × 7 and 5 × 8, an A B A′ of
+  movements. Not built yet.
+- **A note moves the filter, not the pitch.** Each voice's scale starts on the key
+  nearest its drum: A on key 32 (G#0 in Ableton's names), B on 40 (E1). Moving a note up a
+  semitone moves the filter's cutoff up a semitone; the drum stays where it is.
+- **Abutting notes.** A note fills its step, so about half the notes end on the tick the
+  next begins. Serum retriggers them; a device that will not needs `GATE_RATIO = 0.5` in
+  `config.py`.
+
+## Changing the piece
+
+Everything specific is in `config.py`: the sieve; the voices, each either a sieve of its
+own or another voice's rhythm on a unit of its own (`'relationship': 'unit'`); each
+voice's grid (a named duration, a number of ticks, or `'moduli'`: its source's step times
+the sieve's smallest modulus over its largest); the form (`FORM`); the tempo
+(`FASTEST_STEP_SECONDS`, or `TEMPO_BPM`); the velocity range; the note
+length; the walk's chance (`PITCH_WALK_SEED`: another number is another walk, the rhythm
+and accents untouched); two chosen numbers for the drums (`KIT_OCTAVES_UP`, `KIT_LEVEL`);
+and three for the filter (`FILTER_TYPE`, `FILTER_OCTAVES_UP`, `FILTER_RESONANCE`). Then run
+`python3 compose.py --install-serum` and reload the presets.
+
+**The form** is the sieve's table wherever it applies: two voices playing one rhythm on two
+units, whose statements to parity are two coprime numbers that multiply to the rhythm's
+length (psappha's 5 and 8, of 40; a 7 × 5 sieve's 5 and 7, of 35; an 11 × 3 sieve's 3 and
+11). Anywhere else (a third voice, a sieve whose moduli share a factor) the render says
+so and each voice states its rhythm to parity, each statement turned, as dois_59 did;
+`FORM = None` asks for that always.
+
+A setting that cannot work is refused before anything is written, with the reason:
+
+- **(outside the table) a number of statements no turn closes on.** A voice can turn only where its number
+  of statements is one of the sieve's moduli (or a product of them) that divides the
+  period and shares no factor with the rest of it; one statement needs no turn. B on
+  eighths, for instance, makes A state the sieve twice, and no turn of 8 and 5 closes in
+  two;
+- a weather accent that would push past parity, or a set of voices that no weather lets
+  meet every accent state;
+- a walk seed that is not a whole number, or drums too high on the keyboard for a scale
+  above them;
+- `'moduli'` on a voice with no source or a sieve in one modulus;
+- any relationship but `'unit'`. Until `dois_58` a voice could also be another's
+  complement, shift, retrograde, augmentation, intersection or union, or Euclid's
+  `'remainders'`; they are in `archive/dois_58`.
+
+A derived step that is not a whole number of ticks raises the file's resolution instead
+(a 7 × 5 sieve's 5/7 renders at 3,360 ticks a quarter note).
+
+## Files
+
+```sh
+python3 compose.py                        # render and verify
+python3 compose.py --install-serum        # the same, then install in Serum
+python3 -B -m unittest discover -s tests  # 147 tests, about 65 seconds
+```
+
+| folder | what a render makes |
+|---|---|
+| `mid/` | `dois_60.mid`: a track per voice, 168,600 ticks (4 min 53 s at 72 BPM), a statement a bar, the meter changing with it: 40/16 slow, 25/16 fast |
+| `wavetables/` | 4 Serum tables: each voice's, and its complement's (`not A`, `not B`), 4 FM frames, dull to bright |
+| `presets/` | 2 Serum presets, `dois_60 A` and `dois_60 B`, one per track: drum, FM pair, filter |
+| `live/` | `dois_60.als`: the Live Set, a track per voice, Serum on its preset and a clip per statement in Session View, played once |
+
+Every file is read back and checked before it replaces anything; a failed check leaves the
+last render as it was. A render of the same code and settings gives the same bytes, in any
+folder. `check.py` rebuilds the table its own way (each statement's turn found by its
+residues) and holds every note of the file to it.
+
+| module | does |
+|---|---|
+| `config.py` | the piece: sieve, voices, grids, form, tempo, weather, the walk's seed, drum and filter constants |
+| `compose.py` | runs everything below in order |
+| `sieve.py` | evaluates sieves, measures their periods, the voices, the turn, and the form (the table) |
+| `accents.py` | the weather and velocity |
+| `pitch.py` | the scale and the walk: each note's key (heard through the filter) |
+| `midi.py` | timing (each voice's unit, `'moduli'` derived, the file's resolution, the derived tempo), meter, writing and reading MIDI, staging |
+| `wavetable.py` | the Serum wavetables (the FM frames, dull to bright), and installing them |
+| `serum.py`, `serum_init.json` | the Serum presets, written in Serum's own format |
+| `live.py`, `live_template.als`, `serum_controller.json` | the Live Set, written into a set Live saved itself |
+| `check.py` | verifies every file, recomputing what it checks its own way |
+
+## The principles, and how they are held
+
+- **I. A duration states the period.** The piece lasts what its form is made of and no
+  more: the sieve's table, 27 statements on the slow step and 13 on the fast, the same for
+  both voices, 168,600 ticks. Nothing is padded or cut.
+- **II. Parity, at the first convergence, gives each voice its turn.** The raw rhythms
+  first end together at 24,000 ticks, A after 5 statements and B after 8; those two numbers
+  are the moduli each voice turns within a row or column of the table. The tests prove
+  nothing shorter works, by brute force. Since dois_60 parity no longer ends the piece:
+  the table does, where both voices finish together by construction.
+- **III. One weather, and nothing repeats identically.** One accent pattern over both
+  voices, the only accents; every statement of each is checked to differ (all 40).
+- **IV. What varies the statements lasts exactly as long as the piece.** Each voice plays
+  every turn of the sieve once: one more statement would repeat a turn, one fewer would
+  leave one out.
+- **VII. The engine is general.** Only `config.py` names this piece; the tests render other
+  sieves and other grids end to end (7 × 5, 11 × 3, a sieve in three moduli, a third
+  voice), each finding its own weather, turn, units, meter, form and tempo, and the form
+  falling back where the table does not apply. Switched off (`FORM = None`, `TEMPO_BPM =
+  120`), dois_60 plays dois_59 note for note.
+
+Derived, not chosen: every rhythm and its turns; B's unit (the moduli), and so the
+polyrhythm; the form (the table, each voice's order through it, which statements are slow
+and which fast) and so the piece's length; the tempo (from the fastest step); the weather
+and the velocities, each statement's meter, the strike's 13 semitones, each voice's notes
+(its sieve, from its drum's key), the wavetables (their numbers from the sieve in
+semitones, how many frames, the climb, every frame's FM pair and its depth), each drum's
+pitch, decay, modulator and FM depth, and how far velocity opens the filter. Chosen: the
+sieve, which voices play and how they relate (Xenakis's own for this sieve; A and B the
+author's choice, 2026-11-18), A's grid, the fastest step (0.130 s, by ear), the form's
+idea (Cage's, 2026-11-30), the velocity range, gate, the semitone as the unit (Xenakis's),
+the walk's chance, the two drum constants, the filter's type, resonance and place, and the
+faders.
+
+## Known limits
+
+- **The table needs two voices on one rhythm** whose statements to parity are coprime and
+  multiply to its length. A third voice, or a sieve whose moduli share a factor, falls
+  back to dois_59's form (each voice to parity, each statement turned), where a voice must
+  make a number of statements a turn can close on: with 8 and 5, 1, 5, 8 or 40.
+- **Some statements are close relatives.** Every turn is played, neighbours included, so
+  the closest two statements of a voice differ at 12 of their 40 steps (dois_59's five and
+  eight turns, chosen far apart, differed at 14 or more).
+- **The Live Set's rows do not line up.** Each track is one unbroken chain of 40 clips of
+  two lengths; a row of the Session View is not a moment of the piece.
+- **The walk's seed was chosen for dois_52's 25 s of A.** Over 40 statements both walks
+  range over nearly all their notes; the seed has not been re-chosen for the longer form.
+- **Decided, not built:** Fable's rules for any sieve (an even turn where no turn of one
+  modulus closes; a sieve's real moduli where its pattern repeats early; skipping chain
+  steps with equal moduli; a sine frame where no FM pair exists), and the 7 × 6, 6 × 7 and
+  5 × 8 movements.
+- **The faders are at +3 dB.** The voices peak at −11.0 and −11.7 dBFS at 0 dB but
+  together at −6.3, as they strike together 486 times; +3 dB leaves the mix at −3.3 dBFS.
+- The presets are written in Serum 2.1.5's own format, which Xfer does not document. A
+  later Serum is expected to open them, but a major update may need the format re-read. A
+  preset plays only with its tables installed.
+- The Live Set is written into `live_template.als`, a set Live 12.4.6 saved, in a format
+  Ableton does not document either. If a later Live ever will not open it, save such a set
+  from it and make that the template.
+- A frame that is its carrier alone is a sine at that number. The complement's sieve (the
+  modulator's table, `not A`) misses every semitone that a harmonic below the 4th lands on,
+  so its softest frame is a sine two octaves above the drum.
+- Within one period of 40 semitones the harmonic series is sparse, so a voice has few
+  numbers (A seven, its complement two): neighbouring frames can share a pair and differ in
+  depth, still a full step of brightness apart (1.2 to 1.9 octaves with four frames).
+- The FM depth rests on Serum 2.1.5's FM measured in `dois_50`, and the filter's place on
+  its cutoff law measured in `dois_53`; a Serum that changes either needs them measured
+  again.
+- The checks are structural; how it sounds is the composer's to judge.
+- `--install-serum` makes Serum's `sifters/dois_60` folders hold exactly what the render
+  makes, so versions never mix. Anything else in them, or a preset saved over in Serum, goes
+  to the Trash, never away: save your own variations in a folder of your own.
+
+## What dois_60 changed
+
+**The form of the whole piece, from the sieve.** The author, after Cage's *Constructions*
+(a self-similar form, durations first and content after, players displacing each other
+within one structure), asked for a structure derived from the sieve; Fable 5.2 proposed
+the sieve's table and decided the details (2026-11-30); Opus built it.
+
+- **The table.** Each step of the sieve is a statement of it, slow where the sieve strikes
+  and fast where it rests: 40 statements a voice, every turn of the sieve once. A walks it
+  by rows, B by columns. 25 s became 4 min 53 s.
+- **The tempo is derived** from one number, the fastest step (0.130 s, the author's 72 BPM),
+  and the drums follow it: A 51.8 Hz, B 82.9 Hz (were 86.4 and 138.2 at 120 BPM).
+- **Each statement is a bar of its own meter** in the MIDI file (40/16 or 25/16), and a clip
+  of its own in the Live Set, 40 a track, in one unbroken chain; Live's meter is 5/16, the
+  bar both are made of.
+- **What did not move:** the sieve, the weather and its four velocities, the wavetables
+  (byte for byte), the walk's rule and seed, the first row of A and first column of B (dois_59's
+  statements).
+- **The faders came down to +3 dB,** measured through Serum (above).
+- **The voices are named in order,** A, B, C … (the author's rule): dois_59's D is B, its
+  notes unchanged.
+- `check.py` rebuilds the table its own way and holds every note to it; broken on purpose
+  (units swapped, a statement unturned, the two walks swapped) it catches each. Tests:
+  147.
+
+dois_59 made each statement the sieve turned (Xenakis's metabola of the indices) in place
+of the moving accent, cut velocity to the weather's four levels, and removed the unused
+voice kinds. Earlier versions' notes are in their own READMEs, under `archive/`.

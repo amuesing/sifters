@@ -2,7 +2,7 @@
 
 > This file is the canonical reference for continuing work across machines and sessions.
 > **Always update this file at the end of a working session.**
-> Last updated: 2026-11-26
+> Last updated: 2026-11-30
 
 ---
 
@@ -89,7 +89,55 @@ nothing lost, `eight_five` inside the series, and the file layout cleaned up.
 
 ---
 
-## CURRENT — `dois_59`: the turn instead of the moving accent; the engine pared to two voice kinds (2026-11-26)
+## CURRENT — `dois_60`: the form is the sieve's table; the tempo derived (2026-11-30)
+
+**How it came about.** After `dois_59` the author asked for the whole metabola chain as A B
+A′ sections (8,5 → 7,6 → 6,7 → 5,8), one patch per voice throughout ("i am only taking the
+serum patches that you create as a departure point"), a scene per section, and the engine
+to work for any sieve. Fable 5.2, asked for proposals (2026-11-27), picked rules for any
+sieve and a plan for the sections. Then the author brought in Cage: "i am interested in self
+similar forms where mirco structures are reflected in the macro structure ... especially
+three constructions", and "different voices can occupy the same durational unit at
+different times ... each voice occupies the same overall duration but can displace
+eachother where each change actually occurs"; each voice counts its own statements as
+units; the tempo may be derived and the drums follow it. Fable 5.2 proposed the sieve's
+table and, asked to decide, decided: strokes slow, rests fast; the first movement only; 72
+BPM from a 0.130 s fastest step; drums on the two units; Live as two unbroken chains. Opus
+5.5 built it (2026-11-30).
+
+**What it is.**
+- **The form (`sieve.table_plans`).** Each step of the sieve's 8 × 5 table is a statement,
+  entering the sieve there: 40 a voice, every turn once, 27 on sixteenths (strokes) and 13
+  on the 5/8 unit (rests). A walks by rows (its statements turn the residues of 5, each row
+  those of 8), B by columns (the reverse); a voice's within-group modulus is its passes to
+  parity. Both last 168,600 ticks, 4 min 53 s at 72 BPM; A's sections 35.4 32.3 38.5 35.4
+  41.7 41.7 29.2 38.5 s, B's 57.3 54.2 63.5 57.3 60.4 s; 1,080 strokes a voice, 486 together;
+  any two statements of a voice differ at 12+ of 40 steps. Where the table does not apply
+  (not two voices on one rhythm; passes not coprime with product the layer) the render
+  says so and falls back to dois_59's form; `FORM = None` always.
+- **The tempo (`midi.tempo_bpm`):** round(60 × fastest unit in quarters /
+  FASTEST_STEP_SECONDS) = 72; `TEMPO_BPM` overrides. Drums follow it: A 51.8 Hz (key 32), B
+  82.9 Hz (key 40).
+- **MIDI:** a time signature at each statement whose meter changes (40/16, 25/16); the
+  ensemble meter 5/16, the bar both are made of. **Live:** 40 clips a track, one chain
+  each, each its own length and meter.
+- **`check.py`** rebuilds the table independently (`expected_timeline`, turns found by
+  residues) and places every onset by statement (`step_at`); broken on purpose (units
+  swapped, a statement unturned, the walks swapped) it catches each.
+- **Unchanged:** weather and velocities, wavetables byte for byte, walk rule and seed. With
+  `FORM = None, TEMPO_BPM = 120` dois_60 plays dois_59 note for note.
+- **Measured through Serum** (`tools/hear.py`, which now reads the tempo from the MIDI): A
+  −11.0, B −11.7, mix −6.3 dBFS at 0 dB, so faders +3 dB (mix −3.3). 147 tests, ~65 s.
+  Installed in Serum and the dois Project.
+- **Voices named A, B, C … in order** (the author's rule, 2026-12-01): dois_59's D renamed B,
+  in config, tests and docs; the notes are unchanged.
+- **Not built:** Fable's any-sieve rules (even-turn fallback; real moduli = gcd(written
+  modulus, true period); skip chain steps with equal moduli; sine frames where no FM pair)
+  and the 7×6, 6×7, 5×8 movements. Not committed; dois_59 still beside it.
+
+---
+
+## `dois_59`: the turn instead of the moving accent; the engine pared to two voice kinds (2026-11-26)
 
 **How it came about.** The author (2026-11-21, on Opus 5.5): "i would like to pair down the
 number of voices, and make sure that the approach to velocity is logical and programmatic,
