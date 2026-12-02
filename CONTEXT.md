@@ -2,7 +2,7 @@
 
 > This file is the canonical reference for continuing work across machines and sessions.
 > **Always update this file at the end of a working session.**
-> Last updated: 2026-11-30
+> Last updated: 2026-12-01
 
 ---
 
@@ -89,7 +89,46 @@ nothing lost, `eight_five` inside the series, and the file layout cleaned up.
 
 ---
 
-## CURRENT — `dois_60`: the form is the sieve's table; the tempo derived (2026-11-30)
+## CURRENT — `dois_61`: the shadows, C and D, sound the form (2026-12-01)
+
+**How it came about.** The author: "i like having fewer voices, but at the same time it is
+nice to have some variety ... a new voice shouldnt be introduced just because, it should be
+introduced in a programmatic and structural way", and asked for "a way to delineate the
+structural points" (Opus published a timeline of them) and for Fable to evaluate the thread.
+Fable 5.2 (2026-12-01): the table is sound but its structure is unheard (rows and meetings
+unmarked, A and B now equals); it proposed two shadows and left out the complement and the
+diagonal (density, not structure). The author chose Opus to build it ("lets hear your
+version of dois_61"), with Opus's picks on Fable's open decisions: both shadows, drums
+41.5/66.4 Hz, the 13-semitone glide kept.
+
+**What it is.**
+- **`'relationship': 'form'`** (`sieve.form_timeline`): a step per statement of the source,
+  lasting that statement; a stroke where the statement enters the sieve on a stroke (the
+  source's slow statements), held through it. C hears A (27 strokes, a clip per row: 8), D
+  hears B (27, a clip per column: 5). C and D strike together 6 times (0, 111.5, 119.8, 128.1,
+  166.7, 284.4 s); 48 onsets between them, 1.0–13.5 s apart (median 5.2). Both meet all four
+  accent states (the weather read at the shadow's step).
+- **Steps of any length:** `Voice` carries `durations`, `heard` (the sieve step each step
+  sounds), `bars` and `clips`; `midi.voice_notes` times each step; `live.py` cuts clips at
+  `voice.clips`; the walk reads `heard`. A shadow's own unit is its source's statement
+  (C 10 quarters, D 25/4).
+- **Drums:** the same rule, lifted `SHADOW_OCTAVES_UP = 5` octaves (chosen): C 41.5 Hz (key
+  28), D 66.4 Hz (key 36); a stroke rings its statement (8.3 / 5.2 s) and glides 13
+  semitones down over it.
+- **Refused:** shadows where the table does not apply (`FORM = None`, a third stating voice,
+  factor-sharing moduli), saying to take the 'form' voices out. Tests use
+  `test_engine.without_shadows`.
+- **Checks:** `check.expected_timeline` rebuilds shadows independently (durations, heard
+  cells, clips by the source's passes); broken on purpose (strikes on fast statements, a
+  statement late) it catches each. A and B are dois_60's note for note; without the shadows,
+  `FORM = None, TEMPO_BPM = 120` still gives dois_59 note for note.
+- **Measured through Serum:** A −11.0, B −11.7, C −11.9, D −11.3, mix −4.5 dBFS at 0 dB:
+  faders +1 dB (mix −3.5). 14 files a render (8 tables: B/C/D's identical to A's). 154 tests,
+  ~90 s. Installed in Serum and the dois Project. Not committed; dois_60 beside it.
+
+---
+
+## `dois_60`: the form is the sieve's table; the tempo derived (2026-11-30)
 
 **How it came about.** After `dois_59` the author asked for the whole metabola chain as A B
 A′ sections (8,5 → 7,6 → 6,7 → 5,8), one patch per voice throughout ("i am only taking the
