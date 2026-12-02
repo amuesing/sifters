@@ -114,8 +114,8 @@ not consulted (taste, and cheap to hear). dois_61 committed (edfd64c), dois_60 a
   catches the notes falling, two swapped, and the sieve's own order. `PITCH_ORDER = 'walk'`
   plays dois_61 note for note (verified). The presets' words: "the filter the notes move".
 - **Measured through Serum:** A −11.0, B −11.7, C −11.9, D −10.7, mix −4.6 dBFS at 0 dB:
-  faders stay +1 dB. 162 tests, ~95 s. Installed in Serum and the dois Project. Not
-  committed; dois_61 beside it. Also fixed 18 history notes in the tests that the dois_61
+  faders stay +1 dB. 162 tests, ~95 s. Installed in Serum and the dois Project.
+  Committed 2026-12-01, dois_61 archived. Also fixed 18 history notes in the tests that the dois_61
   fork had renamed from dois_60.
 - **Next considered:** if it sounds static, the automaton choosing which notes are alive in
   each statement, the form still ordering them.
