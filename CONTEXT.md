@@ -124,7 +124,8 @@ version of dois_61"), with Opus's picks on Fable's open decisions: both shadows,
   `FORM = None, TEMPO_BPM = 120` still gives dois_59 note for note.
 - **Measured through Serum:** A −11.0, B −11.7, C −11.9, D −11.3, mix −4.5 dBFS at 0 dB:
   faders +1 dB (mix −3.5). 14 files a render (8 tables: B/C/D's identical to A's). 154 tests,
-  ~90 s. Installed in Serum and the dois Project. Not committed; dois_60 beside it.
+  ~90 s. Installed in Serum and the dois Project. Committed 2026-12-01 (edfd64c),
+  dois_60 archived.
 
 ---
 

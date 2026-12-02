@@ -128,8 +128,7 @@ V and VI.
 | Path | What it holds |
 |---|---|
 | [`sifters/dois_series/dois_61/`](sifters/dois_series/dois_61/) | **The current version**: 14 files a render, one four-track MIDI file, its wavetables, a Serum preset per track, and a Live Set with them loaded, a clip per statement. |
-| [`sifters/dois_series/dois_60/`](sifters/dois_series/dois_60/) | The previous version, to go into the archive when dois_61 is committed. |
-| [`sifters/dois_series/archive/`](sifters/dois_series/archive/) | Every earlier version, unchanged: Claude's `dois_01` to `dois_59` and ChatGPT's `dois_NN(gpt)`, plus `eight_five`, `pitch_studies` and `dois_44_studies`, the lab where the instrument was found. `dois_46` is the last with the pitch lattice, canon, form and tuning files. |
+| [`sifters/dois_series/archive/`](sifters/dois_series/archive/) | Every earlier version, unchanged: Claude's `dois_01` to `dois_60` and ChatGPT's `dois_NN(gpt)`, plus `eight_five`, `pitch_studies` and `dois_44_studies`, the lab where the instrument was found. `dois_46` is the last with the pitch lattice, canon, form and tuning files. |
 | [`sifters/psappha/`](sifters/psappha/) | The Xenakis sieve on its own. |
 | [`sifters/amen/`](sifters/amen/) | Amen break analysis: compression indices. |
 | [`sifters/sixty/`](sifters/sixty/), [`third/`](sifters/third/), [`starbird/`](sifters/starbird/) | Earlier standalone pieces. |
