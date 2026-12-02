@@ -89,6 +89,39 @@ nothing lost, `eight_five` inside the series, and the file layout cleaned up.
 
 ---
 
+## CURRENT — `dois_62`: the notes in the form's order (2026-12-01)
+
+**How it came about.** Asked whether the structure is derived from the sieve, the author
+found the pitch walk's seed (3; 12 the first passing both walks' tests, by hand) was not,
+asked about dividing the octave by the period (tried in dois_51; the semitone kept, as
+Xenakis's and because the notes move a filter), then for "a nonlinear way of organizing
+pitch that is based on the sieve and is not random". Opus offered a cellular automaton
+(Xenakis's *Horos*: totalistic rule 4200410, 5 states, one seed; run in scratch on the
+sieve, a row per statement, it grows, splits and regrows over 40 rows without repeating)
+and Cage's self-similarity carried into pitch; recommended the second alone first; Fable
+not consulted (taste, and cheap to hear). dois_61 committed (edfd64c), dois_60 archived
+(4974466), dois_62 forked.
+
+- **`PITCH_ORDER = 'form'`** (config; 'walk' the old way): the stroke cells, in the order a
+  voice's form visits the table, are its notes from the lowest up (pitch.form_orders,
+  pitch.ordered); a stroke plays its sieve step's note. A's statement melody, ranks 1-27:
+  1 27 20 14 9 2 23 22 16 11 6 3 26 19 13 8 4 24 21 15 10 5 25 18 17 12 7; B's (columns)
+  1 27 15 8 24 10 4 26 ...; C and D climb the scale once over the piece. Without the table
+  the voices walk (said in the render). 27 distinct pitch lines per voice (a rest-entry
+  statement begins as the next stroke's), all 40 distinct with the rhythm.
+- **Checks:** check.py reckons the order from its own timeline ('order', 'table' keys) and
+  holds the file: one note per sieve step, all different, rising in the form's order. It
+  catches the notes falling, two swapped, and the sieve's own order. `PITCH_ORDER = 'walk'`
+  plays dois_61 note for note (verified). The presets' words: "the filter the notes move".
+- **Measured through Serum:** A −11.0, B −11.7, C −11.9, D −10.7, mix −4.6 dBFS at 0 dB:
+  faders stay +1 dB. 162 tests, ~95 s. Installed in Serum and the dois Project. Not
+  committed; dois_61 beside it. Also fixed 18 history notes in the tests that the dois_61
+  fork had renamed from dois_60.
+- **Next considered:** if it sounds static, the automaton choosing which notes are alive in
+  each statement, the form still ordering them.
+
+---
+
 ## CURRENT — `dois_61`: the shadows, C and D, sound the form (2026-12-01)
 
 **How it came about.** The author: "i like having fewer voices, but at the same time it is
@@ -125,7 +158,7 @@ version of dois_61"), with Opus's picks on Fable's open decisions: both shadows,
 - **Measured through Serum:** A −11.0, B −11.7, C −11.9, D −11.3, mix −4.5 dBFS at 0 dB:
   faders +1 dB (mix −3.5). 14 files a render (8 tables: B/C/D's identical to A's). 154 tests,
   ~90 s. Installed in Serum and the dois Project. Committed 2026-12-01 (edfd64c),
-  dois_60 archived.
+  dois_60 archived (4974466).
 
 ---
 

@@ -13,8 +13,8 @@ operations applied to musical composition within the Python programming environm
 standalone folder within `sifters/` corresponds to a unique track intended to be realized
 through Ableton; `dois_series/` holds one piece's successive versions.
 
-> **Current version: [`dois_61`](sifters/dois_series/dois_61/)**, with its own
-> [README](sifters/dois_series/dois_61/README.md): a five-minute, four-voice starting point
+> **Current version: [`dois_62`](sifters/dois_series/dois_62/)**, with its own
+> [README](sifters/dois_series/dois_62/README.md): a five-minute, four-voice starting point
 > for a composition in Ableton, the sieve against itself, in a form that is the sieve
 > again (after Cage's micro-macrocosmic form): every step of the sieve becomes a whole
 > statement of it, slow where the sieve strikes and fast where it rests, and the two voices
@@ -22,7 +22,7 @@ through Ableton; `dois_series/` holds one piece's successive versions.
 > changing in different places. Everything in it is derived from the sieve in its
 > `config.py`: rhythm and its turns, the second voice's speed, the form, the tempo (from
 > the fastest step), accents and velocity, meter, pitch (each voice's
-> sieve as its scale, walked by chance, as Xenakis did), wavetables of FM frames climbing
+> sieve as its scale, as Xenakis did, in the order the form gives, after Cage), wavetables of FM frames climbing
 > dull to bright, a Serum preset for every voice (its drum, FM-modulated by its
 > complement), and a Live Set with all of it loaded, a clip for every statement of each
 > voice's rhythm. Change the sieve and all of it recomputes.
@@ -34,20 +34,20 @@ through Ableton; `dois_series/` holds one piece's successive versions.
 **Quick start:**
 
 ```bash
-cd sifters/dois_series/dois_61
+cd sifters/dois_series/dois_62
 python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
 python3 compose.py --install-serum   # renders and verifies it all, installs it in Serum,
                                      # and puts the Live Set in your Ableton project
 ```
 
-Then open `dois_61.als` in Ableton and launch scene 1: four tracks, A, B, C and D, each with
+Then open `dois_62.als` in Ableton and launch scene 1: four tracks, A, B, C and D, each with
 Serum on its preset; A and B hold 40 clips in Session View, a statement each (10 beats where
 the sieve strikes, 6.25 where it rests), C and D a clip per row and column of the form, each clip launching the next, at 72 BPM. It plays the
 4 min 53 s once. The tempo is derived in `config.py` (`FASTEST_STEP_SECONDS`); change it
 there, not in Live: the drums are computed from it.
 
 The version's README, under
-[Start here](sifters/dois_series/dois_61/README.md#start-here-in-ableton), has the details
+[Start here](sifters/dois_series/dois_62/README.md#start-here-in-ableton), has the details
 and what to develop from there.
 
 ## What a sieve is
@@ -127,7 +127,8 @@ V and VI.
 
 | Path | What it holds |
 |---|---|
-| [`sifters/dois_series/dois_61/`](sifters/dois_series/dois_61/) | **The current version**: 14 files a render, one four-track MIDI file, its wavetables, a Serum preset per track, and a Live Set with them loaded, a clip per statement. |
+| [`sifters/dois_series/dois_62/`](sifters/dois_series/dois_62/) | **The current version**: 14 files a render, one four-track MIDI file, its wavetables, a Serum preset per track, and a Live Set with them loaded, a clip per statement. |
+| [`sifters/dois_series/dois_61/`](sifters/dois_series/dois_61/) | The previous version (its notes walked by chance), to go into the archive when dois_62 is committed. |
 | [`sifters/dois_series/archive/`](sifters/dois_series/archive/) | Every earlier version, unchanged: Claude's `dois_01` to `dois_60` and ChatGPT's `dois_NN(gpt)`, plus `eight_five`, `pitch_studies` and `dois_44_studies`, the lab where the instrument was found. `dois_46` is the last with the pitch lattice, canon, form and tuning files. |
 | [`sifters/psappha/`](sifters/psappha/) | The Xenakis sieve on its own. |
 | [`sifters/amen/`](sifters/amen/) | Amen break analysis: compression indices. |
@@ -142,7 +143,7 @@ presets too). Recent versions split the rest into small modules, one per idea
 (`sieve.py`, `accents.py`, `wavetable.py`, `serum.py`…). The earlier versions and the
 standalone pieces use `composition.py` instead.
 
-## Current work: `dois_61`
+## Current work: `dois_62`
 
 One 40-step sieve, two voices, and a form made of the sieve: its table. Both are **derived from a single base sieve**
 rather than independently written: A is the sieve itself, Psappha's line B2 (after the
@@ -150,10 +151,10 @@ score and sketches, Frontiers in Psychology 2020), and B is A's rhythm moved to 
 sieve's moduli give, one of Xenakis's own transformations of a sieve. Each statement of
 each voice is the sieve turned once more, by another of them, the metabola of the indices:
 
-| Voice | Derivation | Basic unit | Its notes: the sieve as a scale, walked |
+| Voice | Derivation | Basic unit | Its notes: the sieve as a scale, in its form's order |
 |---|---|---|---|
-| A | the psappha sieve itself (B2) | 16th note | a random walk on its own 27 notes |
-| B | A's rhythm on a unit of its own (Xenakis's "unit" metabola) | **5/8 of a 16th, from the moduli** | a walk of its own on A's notes |
+| A | the psappha sieve itself (B2) | 16th note | its 27 notes rising in the order it visits the table, by rows |
+| B | A's rhythm on a unit of its own (Xenakis's "unit" metabola) | **5/8 of a 16th, from the moduli** | A's notes, in the order it visits the table, by columns |
 
 B's unit is the sieve's own: its smallest modulus over its largest, so 8 of B's steps sound
 in the time of 5 of A's, the polyrhythm of the sieve's two moduli. In the table form both
@@ -198,14 +199,17 @@ within a row, and B by columns, its residues of 8 within a column (the numbers p
 gave them), as Cage's players share one structure and displace each other within it.
 Nothing is padded: a setting that cannot work is refused, with the reason.
 
-**Pitch, as Xenakis made it** (since `dois_52`). He kept two acts apart: a sieve is a
-scale outside time, and a separate procedure orders it in time. The scale is built as in
-his late works, on the semitone and not folded at the octave: a voice's notes are the
-steps of its sieve laid upward from its drum, 40 semitones. The order is his random walk
-on a sieve (*Jonchaies*): a neighbouring note up or down at each stroke, by chance,
-bouncing off the ends, from the middle note; the chance is fixed by a seed, so a render is
-always the same. B walks A's notes by a chance of its own. Since
-`dois_53` the walk is heard as timbre, as Xenakis treated his late sieves: the drums keep
+**Pitch: Xenakis's scale, the form's order** (the scale since `dois_52`, the order since
+`dois_62`). Xenakis kept two acts apart: a sieve is a scale outside time, and a separate
+procedure orders it in time. The scale is built as in his late works, on the semitone and
+not folded at the octave: a voice's notes are the steps of its sieve laid upward from its
+drum, 40 semitones. The order comes from the form, after Cage: the stroke cells, in the
+order a voice's form visits the table, are its notes from the lowest up, so each statement
+plays the form in small (a melody of falling runs) and the shadows, a stroke a statement,
+climb the scale once over the piece. Nothing is chosen. Where the table does not apply the
+voices walk by chance, as `dois_52` to `dois_61` did (Xenakis's random walk on a sieve,
+*Jonchaies*, a neighbouring note at each stroke, from the middle note, its chance fixed by
+a seed). Since `dois_53` the notes are heard as timbre, as Xenakis treated his late sieves: the drums keep
 their pitch, and each note moves the drum's filter a semitone per semitone. Before:
 `dois_15` to `dois_46` read pitch off a lattice (13*n* mod 40), which came from the
 period's moduli rather than the sieve; `dois_47` to `dois_50` had no pitch, one key per
@@ -231,11 +235,11 @@ their statements do), whose decay
 is its median gap between attacks, and whose strike falls 13 semitones (8 + 5);
 a second oscillator plays the voice's complement as an FM modulator, at most swinging the
 pitch by the pitch itself (derived from Serum's FM, measured in `dois_50`). The drum goes
-through a Moog-style ladder low-pass (MG Low 24) that the walk moves and velocity opens as
-far as the table climbs, so the accents keep their order wherever the walk is. Every
+through a Moog-style ladder low-pass (MG Low 24) that the notes move and velocity opens as
+far as the table climbs, so the accents keep their order wherever the note is. Every
 stroke starts at the start of its cycle. Velocity picks the frame, sets the level and
 opens the FM and the filter, so the accents are heard as timbre, loudness and brightness
-at once, and the walk as the filter's movement.
+at once, and the notes as the filter's movement.
 
 **Output**, 8 files: one MIDI file with a track per voice, 4 wavetables (each voice's,
 and its complement's), 2 Serum presets, one per track, and a Live Set with each track's
@@ -257,7 +261,7 @@ file has been written and verified, so a failed run never reaches your files.
 ## Hearing it in Serum
 
 The piece is written for Serum 2. `python3 compose.py --install-serum` installs the tables
-and, in Serum's browser under **User → sifters → dois_61**, one preset per voice, named for
+and, in Serum's browser under **User → sifters → dois_62**, one preset per voice, named for
 its track in the MIDI; nothing else needs setting. The notes do not set the pitch (it is
 fixed at each drum); they move the filter, a semitone per semitone. To build a patch of
 your own on the tables, start from one of the presets to keep the filter's routing, and
@@ -283,7 +287,7 @@ lists.
 ## Running it
 
 ```bash
-cd sifters/dois_series/dois_61
+cd sifters/dois_series/dois_62
 python3 -m venv .venv && source .venv/bin/activate    # once; afterwards just activate
 pip install -r requirements.txt          # the exact versions the files were made with
 python3 compose.py                       # renders and then verifies every file
