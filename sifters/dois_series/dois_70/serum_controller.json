@@ -1,0 +1,159 @@
+{
+ "header": {
+  "component": "controller",
+  "presetAuthor": "",
+  "presetComment": "",
+  "presetDescription": "",
+  "product": "Serum2",
+  "productVersion": "2.1.5",
+  "url": "https://xferrecords.com/",
+  "vendor": "Xfer Records",
+  "version": 11.0
+ },
+ "patch": {
+  "ArpClip0": {},
+  "ArpClip1": {},
+  "ArpClip10": {},
+  "ArpClip11": {},
+  "ArpClip2": {},
+  "ArpClip3": {},
+  "ArpClip4": {},
+  "ArpClip5": {},
+  "ArpClip6": {},
+  "ArpClip7": {},
+  "ArpClip8": {},
+  "ArpClip9": {},
+  "ClipPlayer": {
+   "kUIParamPianoRollNotePreview": 1.0,
+   "kUIParamPreviewClip": 0.0,
+   "kUIParamSelectedClip": 0.0
+  },
+  "FXRack0": {
+   "displayName": ""
+  },
+  "FXRack1": {
+   "displayName": ""
+  },
+  "FXRack2": {
+   "displayName": ""
+  },
+  "Filter": {
+   "kUIParamMixOrGain": 0.0
+  },
+  "GranularOsc": [
+   {
+    "kUIParamDisplayXYInput": 0.0
+   },
+   {
+    "kUIParamDisplayXYInput": 0.0
+   },
+   {
+    "kUIParamDisplayXYInput": 0.0
+   }
+  ],
+  "LFO0": null,
+  "LFO1": null,
+  "LFO2": null,
+  "LFO3": null,
+  "LFO4": null,
+  "LFO5": null,
+  "LFO6": null,
+  "LFO7": null,
+  "LFO8": null,
+  "LFO9": null,
+  "MidiClip0": {},
+  "MidiClip1": {},
+  "MidiClip10": {},
+  "MidiClip11": {},
+  "MidiClip2": {},
+  "MidiClip3": {},
+  "MidiClip4": {},
+  "MidiClip5": {},
+  "MidiClip6": {},
+  "MidiClip7": {},
+  "MidiClip8": {},
+  "MidiClip9": {},
+  "MultiSampleOsc": [
+   {
+    "kUIParamMultiSampleOverviewMouseTag": 0.0
+   },
+   {
+    "kUIParamMultiSampleOverviewMouseTag": 0.0
+   },
+   {
+    "kUIParamMultiSampleOverviewMouseTag": 0.0
+   }
+  ],
+  "Osc": [
+   {
+    "kUIParamAutoSyncSlicing": 0.0,
+    "kUIParamShowMarkerAnimations": 0.0,
+    "kUIParamZoomToStartEnd": 0.0
+   },
+   {
+    "kUIParamAutoSyncSlicing": 0.0,
+    "kUIParamShowMarkerAnimations": 0.0,
+    "kUIParamZoomToStartEnd": 0.0
+   },
+   {
+    "kUIParamAutoSyncSlicing": 0.0,
+    "kUIParamShowMarkerAnimations": 0.0,
+    "kUIParamZoomToStartEnd": 0.0
+   },
+   {
+    "kUIParamAutoSyncSlicing": 0.0,
+    "kUIParamShowMarkerAnimations": 0.0,
+    "kUIParamZoomToStartEnd": 0.0
+   },
+   {
+    "kUIParamAutoSyncSlicing": 0.0,
+    "kUIParamShowMarkerAnimations": 0.0,
+    "kUIParamZoomToStartEnd": 0.0
+   }
+  ],
+  "SerumGUI": {
+   "kUIParamShowKeyboard": 1.0,
+   "kUIParamShowMidiOut": 0.0
+  },
+  "SpectralOsc": [
+   {
+    "kUIParamDisplayXYInput": 0.0,
+    "kUIParamShowWaveformDisplay": 0.0
+   },
+   {
+    "kUIParamDisplayXYInput": 0.0,
+    "kUIParamShowWaveformDisplay": 0.0
+   },
+   {
+    "kUIParamDisplayXYInput": 0.0,
+    "kUIParamShowWaveformDisplay": 0.0
+   }
+  ],
+  "VoicePanel0": {
+   "displayName": ""
+  },
+  "WTOsc": [
+   {
+    "kUIParamWTOverviewMouseTag": 0.0
+   },
+   {
+    "kUIParamWTOverviewMouseTag": 0.0
+   },
+   {
+    "kUIParamWTOverviewMouseTag": 0.0
+   }
+  ],
+  "arpBankDisplayName": "",
+  "clipBankDisplayName": "",
+  "component": "controller",
+  "presetAuthor": "",
+  "presetComment": "",
+  "presetDescription": "",
+  "presetHasBeenEdited": false,
+  "product": "Serum2",
+  "productVersion": "2.1.5",
+  "url": "https://xferrecords.com/",
+  "vendor": "Xfer Records",
+  "version": 11.0
+ }
+}
