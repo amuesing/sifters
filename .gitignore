@@ -9,3 +9,5 @@ sifters/dois_series/archive/dois_44_studies/audio_kit/
 sifters/dois_series/archive/dois_44_studies/audio_fm/
 # Conflict copies ("name 2.mid") that Finder or iCloud make beside a rewritten file
 * [2-9].*
+# hear.py caches its Serum renders here, one per voice per version (8 GB by dois_70)
+tools/renders/
