@@ -11,3 +11,5 @@ sifters/dois_series/archive/dois_44_studies/audio_fm/
 * [2-9].*
 # hear.py caches its Serum renders here, one per voice per version (8 GB by dois_70)
 tools/renders/
+# ...but not a variation named for its starting step ("dois_70 from 4.mid")
+!* from [2-9].mid
