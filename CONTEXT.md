@@ -89,7 +89,23 @@ nothing lost, `eight_five` inside the series, and the file layout cleaned up.
 
 ---
 
-## CURRENT — `dois_70`: the framed start's family as variations (2026-12-28)
+## CURRENT — `dois_71`: the toll (2026-12-28)
+
+Opus 5.6 evaluated the project and measured that the climax was its quietest stretch: C and
+D were silent wherever A and B ran fast. Fable's proposal (`archive/fable/`, 28 December):
+
+- **`SHADOWS = 'toll'`** (None: dois_70 note for note): at a fast statement a shadow strikes
+  its last note again, held through it (`sieve.form_timeline`, `pitch.tolled`; check.py
+  reckons it its own way). 40 strokes each, 13 of them repeats. A, B, accents, presets and
+  length unchanged.
+- **Measured through Serum:** climax (B 28-36) -26.6 to -23.9 dBFS RMS, the return -24.8;
+  peak still -4.1 at 0 dB, faders +1 dB. 230 tests.
+- **Open:** whether the lows, never silent now, still leave the return its weight; the
+  author plays the variations and records a pass. C and D follow the piece, not a variation.
+
+---
+
+## `dois_70`: the framed start's family as variations (2026-12-28)
 
 dois_63 to dois_70 were built 2026-12-04 to 12-27 and committed 2026-12-28 (7929279 is
 dois_70); dois_62 to dois_69 then archived, one commit each. Each version's README has a
