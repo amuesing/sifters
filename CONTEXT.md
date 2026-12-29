@@ -2,7 +2,7 @@
 
 > This file is the canonical reference for continuing work across machines and sessions.
 > **Always update this file at the end of a working session.**
-> Last updated: 2026-12-01
+> Last updated: 2026-12-28
 
 ---
 
@@ -89,7 +89,34 @@ nothing lost, `eight_five` inside the series, and the file layout cleaned up.
 
 ---
 
-## CURRENT — `dois_62`: the notes in the form's order (2026-12-01)
+## CURRENT — `dois_70`: the framed start's family as variations (2026-12-28)
+
+dois_63 to dois_70 were built 2026-12-04 to 12-27 and committed 2026-12-28 (7929279 is
+dois_70); dois_62 to dois_69 then archived, one commit each. Each version's README has a
+"What dois_NN changed" section; its COMPOSITION.md the piece as it stands; every Fable
+brief and report is in `archive/fable/` (indexed README).
+
+- **dois_63** `PITCH_ORDER = 'arrival'`: a statement plays only the notes its form has
+  reached. **dois_66** `ARRANGEMENTS`: four walks of the table; dois_64 (steady beat) and
+  dois_65 (canon at two speeds) built and set aside. **dois_67** `'forward'` alone,
+  `PITCH_ORDER = 'crossed'`: a note arrives when the partner begins the slow statement on
+  that cell. **dois_68** `SEAMS = 'graded'`: 105- and 90-tick stations between slow (120)
+  and fast (75), every length unchanged. **dois_69** `START = 'framed'` (Fable, 12-27):
+  both readings move to begin on step 36 (row 4: A's first and last rows all slow, then the
+  longest slow close). **dois_70** `VARIATIONS = 'framed'`: the family's other starts (4,
+  12, 20, 28) rendered whole, a pair of tracks each in the Live Set, off, a colour per pair
+  (`LIVE_VARIATION_COLORS`). B in a variation is the piece's B rotated by whole columns; A
+  keeps its rows in order, each rotated in place.
+- **Measured through Serum:** the piece −3.1 dBFS at +1 dB faders; one variation pair
+  layered brings the mix to about 0 dBFS, so faders are lowered by hand when layering.
+  218 tests, about four minutes (run in parallel parts). `tools/hear.py` measures; its
+  renders (`tools/renders/`, 8 GB) are gitignored.
+- **Next:** the author plays the variations and records a pass; a Fable brief from what
+  they run into. The shadows' "hold" stays a later step.
+
+---
+
+## `dois_62`: the notes in the form's order (2026-12-01)
 
 **How it came about.** Asked whether the structure is derived from the sieve, the author
 found the pitch walk's seed (3; 12 the first passing both walks' tests, by hand) was not,

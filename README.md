@@ -13,8 +13,8 @@ operations applied to musical composition within the Python programming environm
 standalone folder within `sifters/` corresponds to a unique track intended to be realized
 through Ableton; `dois_series/` holds one piece's successive versions.
 
-> **Current version: [`dois_62`](sifters/dois_series/dois_62/)**, with its own
-> [README](sifters/dois_series/dois_62/README.md): a five-minute, four-voice starting point
+> **Current version: [`dois_70`](sifters/dois_series/dois_70/)**, with its own
+> [README](sifters/dois_series/dois_70/README.md): a five-minute, four-voice starting point
 > for a composition in Ableton, the sieve against itself, in a form that is the sieve
 > again (after Cage's micro-macrocosmic form): every step of the sieve becomes a whole
 > statement of it, slow where the sieve strikes and fast where it rests, and the two voices
@@ -22,7 +22,10 @@ through Ableton; `dois_series/` holds one piece's successive versions.
 > changing in different places. Everything in it is derived from the sieve in its
 > `config.py`: rhythm and its turns, the second voice's speed, the form, the tempo (from
 > the fastest step), accents and velocity, meter, pitch (each voice's
-> sieve as its scale, as Xenakis did, in the order the form gives, after Cage), wavetables of FM frames climbing
+> sieve as its scale, as Xenakis did, its notes arriving as the partner's form brings
+> them), where the reading of the table begins (the start that opens and closes calm), the
+> graded seams between slow and fast, four variations of A and B (the other readings that
+> open and close calm) to bring in by ear, wavetables of FM frames climbing
 > dull to bright, a Serum preset for every voice (its drum, FM-modulated by its
 > complement), and a Live Set with all of it loaded, a clip for every statement of each
 > voice's rhythm. Change the sieve and all of it recomputes.
@@ -34,20 +37,21 @@ through Ableton; `dois_series/` holds one piece's successive versions.
 **Quick start:**
 
 ```bash
-cd sifters/dois_series/dois_62
+cd sifters/dois_series/dois_70
 python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
 python3 compose.py --install-serum   # renders and verifies it all, installs it in Serum,
                                      # and puts the Live Set in your Ableton project
 ```
 
-Then open `dois_62.als` in Ableton and launch scene 1: four tracks, A, B, C and D, each with
+Then open `dois_70.als` in Ableton and launch scene 1: four tracks, A, B, C and D, each with
 Serum on its preset; A and B hold 40 clips in Session View, a statement each (10 beats where
 the sieve strikes, 6.25 where it rests), C and D a clip per row and column of the form, each clip launching the next, at 72 BPM. It plays the
-4 min 53 s once. The tempo is derived in `config.py` (`FASTEST_STEP_SECONDS`); change it
+4 min 53 s once. After D come the variations, a pair of tracks each (`A from 4`, `B from 4`
+… `B from 28`), a colour per pair, switched off: switch one on to bring it in. The tempo is derived in `config.py` (`FASTEST_STEP_SECONDS`); change it
 there, not in Live: the drums are computed from it.
 
 The version's README, under
-[Start here](sifters/dois_series/dois_62/README.md#start-here-in-ableton), has the details
+[Start here](sifters/dois_series/dois_70/README.md#start-here-in-ableton), has the details
 and what to develop from there.
 
 ## What a sieve is
@@ -127,8 +131,8 @@ V and VI.
 
 | Path | What it holds |
 |---|---|
-| [`sifters/dois_series/dois_62/`](sifters/dois_series/dois_62/) | **The current version**: 14 files a render, one four-track MIDI file, its wavetables, a Serum preset per track, and a Live Set with them loaded, a clip per statement. |
-| [`sifters/dois_series/archive/`](sifters/dois_series/archive/) | Every earlier version, unchanged: Claude's `dois_01` to `dois_61` and ChatGPT's `dois_NN(gpt)`, plus `eight_five`, `pitch_studies` and `dois_44_studies`, the lab where the instrument was found. `dois_46` is the last with the pitch lattice, canon, form and tuning files. |
+| [`sifters/dois_series/dois_70/`](sifters/dois_series/dois_70/) | **The current version**: 18 files a render, a four-track MIDI file of the piece and one of each variation, the wavetables, a Serum preset per voice, and a Live Set with them loaded, a clip per statement. |
+| [`sifters/dois_series/archive/`](sifters/dois_series/archive/) | Every earlier version, unchanged: Claude's `dois_01` to `dois_69` and ChatGPT's `dois_NN(gpt)`, plus `eight_five`, `pitch_studies` and `dois_44_studies`, the lab where the instrument was found. `dois_46` is the last with the pitch lattice, canon, form and tuning files. |
 | [`sifters/psappha/`](sifters/psappha/) | The Xenakis sieve on its own. |
 | [`sifters/amen/`](sifters/amen/) | Amen break analysis: compression indices. |
 | [`sifters/sixty/`](sifters/sixty/), [`third/`](sifters/third/), [`starbird/`](sifters/starbird/) | Earlier standalone pieces. |
@@ -142,7 +146,25 @@ presets too). Recent versions split the rest into small modules, one per idea
 (`sieve.py`, `accents.py`, `wavetable.py`, `serum.py`…). The earlier versions and the
 standalone pieces use `composition.py` instead.
 
-## Current work: `dois_62`
+## Current work: `dois_70`
+
+**Since `dois_62`**, each version built on the one before, at the author's request or on
+Fable 5.2's proposal (the briefs and reports are in [`archive/fable/`](archive/fable/)):
+- `dois_63`: a statement plays only the notes its voice's form has reached so far.
+- `dois_66`: four orders of walking the table (`ARRANGEMENTS`); the author chose `'forward'`.
+- `dois_67`: `'forward'` alone, and the **crossed arrival**: a voice's note arrives when its
+  partner begins the slow statement on that cell.
+- `dois_68`: the **graded seams**: a change between slow and fast passes through two
+  in-between speeds, every length unchanged.
+- `dois_69`: the **framed start**: both readings of the table move to begin on step 36, the
+  one start whose first and last sections of A are all slow and whose close is longest.
+- `dois_70`: the **variations**: the other starts that frame the piece (4, 12, 20, 28),
+  each a pair of tracks to switch on and off by ear. In each, B is the piece's B entered a
+  column later or earlier, and A keeps its sections, each turned in place.
+
+The rest of this section describes the piece as `dois_62` set it out; the version's own
+README has every detail of what changed.
+
 
 One 40-step sieve, two voices, and a form made of the sieve: its table. Both are **derived from a single base sieve**
 rather than independently written: A is the sieve itself, Psappha's line B2 (after the
@@ -205,7 +227,9 @@ not folded at the octave: a voice's notes are the steps of its sieve laid upward
 drum, 40 semitones. The order comes from the form, after Cage: the stroke cells, in the
 order a voice's form visits the table, are its notes from the lowest up, so each statement
 plays the form in small (a melody of falling runs) and the shadows, a stroke a statement,
-climb the scale once over the piece. Nothing is chosen. Where the table does not apply the
+climb the scale once over the piece. Since `dois_63` a statement plays only the notes its
+form has reached, and since `dois_67` a voice's note arrives when its partner's form brings
+it (the crossed arrival). Nothing is chosen. Where the table does not apply the
 voices walk by chance, as `dois_52` to `dois_61` did (Xenakis's random walk on a sieve,
 *Jonchaies*, a neighbouring note at each stroke, from the middle note, its chance fixed by
 a seed). Since `dois_53` the notes are heard as timbre, as Xenakis treated his late sieves: the drums keep
@@ -240,8 +264,9 @@ stroke starts at the start of its cycle. Velocity picks the frame, sets the leve
 opens the FM and the filter, so the accents are heard as timbre, loudness and brightness
 at once, and the notes as the filter's movement.
 
-**Output**, 8 files: one MIDI file with a track per voice, 4 wavetables (each voice's,
-and its complement's), 2 Serum presets, one per track, and a Live Set with each track's
+**Output**, 18 files: a MIDI file with a track per voice and one for each of the four
+variations, 8 wavetables (each voice's, and its complement's), 4 Serum presets, one per
+voice, and a Live Set with each track's
 preset loaded and its music in Session View, a clip for each statement of its rhythm (the
 clips a track holds are the restatements parity asks of that voice; each is one pass, its
 step times the sieve's 40, one bar of its own meter), chained by follow actions to play
@@ -260,7 +285,7 @@ file has been written and verified, so a failed run never reaches your files.
 ## Hearing it in Serum
 
 The piece is written for Serum 2. `python3 compose.py --install-serum` installs the tables
-and, in Serum's browser under **User → sifters → dois_62**, one preset per voice, named for
+and, in Serum's browser under **User → sifters → dois_70**, one preset per voice, named for
 its track in the MIDI; nothing else needs setting. The notes do not set the pitch (it is
 fixed at each drum); they move the filter, a semitone per semitone. To build a patch of
 your own on the tables, start from one of the presets to keep the filter's routing, and
@@ -286,7 +311,7 @@ lists.
 ## Running it
 
 ```bash
-cd sifters/dois_series/dois_62
+cd sifters/dois_series/dois_70
 python3 -m venv .venv && source .venv/bin/activate    # once; afterwards just activate
 pip install -r requirements.txt          # the exact versions the files were made with
 python3 compose.py                       # renders and then verifies every file
