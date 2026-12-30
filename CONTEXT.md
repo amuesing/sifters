@@ -2,7 +2,8 @@
 
 > This file is the canonical reference for continuing work across machines and sessions.
 > **Always update this file at the end of a working session.**
-> Last updated: 2026-12-28
+> New session or new machine: read `HANDOFF.md` first (`HANDOFF_FABLE.md` for Fable).
+> Last updated: 2026-12-30
 
 ---
 
@@ -4082,6 +4083,8 @@ music21, which imports in well under a second. Subsequent runs are immediate.
 ---
 
 ## How to Continue on Another Machine
+
+> Out of date since dois_10: use `HANDOFF.md`. Kept as a record.
 
 1. `git pull` to get latest code and this file
 2. Open this file first to re-establish context
