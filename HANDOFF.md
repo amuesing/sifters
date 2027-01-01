@@ -1,6 +1,6 @@
 # Handoff: picking up sifters without the old conversation
 
-Last updated 2026-12-30, at dois_71. For a new Claude session (or the author) on a machine
+Last updated 2027-01-01, at dois_71. For a new Claude session (or the author) on a machine
 where the earlier conversation is missing. Fable has its own page: `HANDOFF_FABLE.md`.
 **Update both pages whenever a version is finished or a decision is made.**
 
@@ -28,7 +28,10 @@ This repo is public: keep account details, spending, personal paths and transcri
    Compare A 25–28 (the lull) with A 31–34 (the climax), then solo C 7 against A 31–35.
    If it nags, go back with `SHADOWS = None`, or design a dois_72.
 2. **The author records a pass** in Ableton, switching the variations on and off.
-3. **Then, perhaps, a question for Fable** from what that pass turns up.
+3. **The author decides on Fable's 1 January 2027 proposal** (last file in `archive/fable/`):
+   keep the drums' tuning and keep them steady; C and D fall 13 semitones over one step of their
+   *source* and then hold their pitch, instead of sliding through the whole statement. It would be
+   dois_72, with a switch that gives dois_71 back. Not built, and not approved.
 
 Open or parked. Don't start these unasked:
 

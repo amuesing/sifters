@@ -1,10 +1,11 @@
 # Handoff for Fable: your part in sifters so far
 
-Last updated 2026-12-30, at dois_71. For a Fable session that has none of the earlier
+Last updated 2027-01-01, at dois_71. For a Fable session that has none of the earlier
 conversations. It gives the background; **the task itself is always in `FOR_FABLE.md`.**
 
-**No task is waiting.** The `FOR_FABLE.md` in the repo now is the 28 December brief. You have
-answered it and dois_71 is built from it. Don't run it again; ask the author what they want.
+**No task is waiting.** You answered the 1 January 2027 brief (`FOR_FABLE.md`, the drums' pitch
+rule): keep the tuning, and let C and D fall quickly and then hold their pitch. The author hasn't
+decided yet. Brief and report are in `archive/fable/`.
 
 ## Your role
 

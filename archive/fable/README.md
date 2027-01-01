@@ -23,3 +23,4 @@ records; the two early evaluations had no brief, only the author's request.
 | 2026-12-14 | [Smoothing the change of speed](2026-12-14%20smoothing%20the%20change%20between%20slow%20and%20fast.md) | dois_68: the graded seams |
 | 2026-12-26 | [A narrative shape for the changes of speed](2026-12-26%20a%20narrative%20shape%20for%20the%20changes%20of%20speed.md) | dois_69: the framed start (the reading begins on step 36) |
 | 2026-12-28 | [What the low voices do at the climax](2026-12-28%20what%20the%20low%20voices%20do%20at%20the%20climax.md) | dois_71: the toll (C and D repeat their last note on fast statements) |
+| 2027-01-01 | [Is the drums' pitch rule the right one?](2027-01-01%20is%20the%20drums'%20pitch%20rule%20the%20right%20one.md) | waiting for the author: keep the tuning; C and D fall quickly, then hold |
